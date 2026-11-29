@@ -4,6 +4,25 @@ O que fazer quando o trabalho com os agentes não sai como esperado. Na maior
 parte dos problemas abaixo, o primeiro passo é mandar o seu agente ler a tela
 do outro.
 
+## O Codex vê duas abas com o mesmo nome
+
+Dois terminais podem aparecer como `hub / 1` e pertencer a espaços
+diferentes. Peça ao Codex que mostre os dois caminhos completos com a
+posição de cada painel e o endereço do terminal.
+
+```bash
+node ~/.agents/skills/herdrfy/scripts/where.mjs --surface desktop --tree
+```
+
+Na linha do painel, o ID identifica o painel da janela. O endereço ao lado de
+`Terminal` identifica o programa que o `hc` consegue consultar. Indique esse
+endereço quando pedir para ler um terminal específico.
+
+Se a origem aparecer como desconhecida, o Codex pode estar executando os
+comandos pelo daemon compartilhado. A consulta com `--tree` continua disponível.
+Para iniciar outra sessão vinculada ao painel, abra nele `codex --yolo --no-daemon`.
+Consulte as fontes de cada consulta no [guia de localização](03-localizacao.md).
+
 ## O agente abriu e não começou a tarefa
 
 Um agente recém-aberto leva alguns segundos para mostrar a tarefa. O Herdrfy

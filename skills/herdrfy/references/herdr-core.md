@@ -8,7 +8,8 @@ mesmos. O `hc` não arruma janelas: espaços, abas e painéis visíveis ficam em
 
 Antes do primeiro comando da sessão, leia o manual da versão instalada com
 `hc --skill`. Para os argumentos exatos, `hc <comando> --help`; a lista de
-comandos sai em `hc --help`. Este arquivo foi conferido no `hc` 0.1.21.
+comandos sai em `hc --help`. Este arquivo foi conferido no `hc` 0.1.22. Para descobrir o painel de um terminal, consulte
+[as posições no Desktop](desktop.md#consultar-o-layout).
 
 ## Conceitos
 

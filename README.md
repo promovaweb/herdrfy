@@ -148,10 +148,15 @@ Pendente: nada.
 Os scripts também rodam fora do agente. Eles só leem o Herdr e aceitam `--help`:
 
 ```bash
-node ~/.agents/skills/herdrfy/scripts/where.mjs --surface desktop
+node ~/.agents/skills/herdrfy/scripts/where.mjs --surface desktop --tree
+node ~/.agents/skills/herdrfy/scripts/where.mjs --surface tui --tree --json
 node ~/.agents/skills/herdrfy/scripts/doctor.mjs --json
 node ~/.agents/skills/herdrfy/scripts/instructions.mjs --check
 ```
+
+A árvore associa espaço, aba, painel e endereço de terminal pelos IDs.
+Com o daemon compartilhado do Codex, consulte a árvore da superfície mesmo
+com a origem desconhecida. Veja o [guia de localização](docs/user/03-localizacao.md).
 
 ## Uso com agentes
 

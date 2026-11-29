@@ -129,7 +129,7 @@ segundo achado depois da correção."`.
 herdr pane split <seu-painel> --direction right --cwd "$PWD" --no-focus
 
 # 2. Agente com as flags
-herdr agent start revisor --kind codex --pane <painel-novo> -- --yolo
+herdr agent start revisor --kind codex --pane <painel-novo> -- --yolo --no-daemon
 
 # 3. Tarefa, esperando o fim do turno
 herdr agent prompt revisor "<tarefa>" --wait --timeout 600000

@@ -36,7 +36,11 @@ processos e só depois pelas variáveis. A ordem de detecção é:
    terminais (`ghostty`, ou `herdr-mobile` num terminal aberto pelo
    celular). Por isso `TERM_PROGRAM` aponta o hospedeiro mais próximo mesmo
    quando as variáveis da outra superfície vieram junto.
-3. Nenhum dos dois: fora do Herdr.
+3. Sem sinais do Herdr, a superfície fica vazia. No Linux, se a árvore
+   identifica o daemon compartilhado do Codex, o localizador ignora os
+   endereços herdados mesmo que apontem para um terminal vivo. Ele devolve
+   `detection.sharedDaemon: true` e `found: false`. Consulte os destinos
+   com `--surface desktop --tree` ou `--surface tui --tree`.
 
 As variáveis de posição sozinhas enganam. Um core iniciado de dentro de um
 painel do TUI guarda o ambiente daquele painel e o repassa a todo terminal
@@ -135,9 +139,10 @@ inválido.
 
 - `terminal.id` é o seu endereço. Passe-o aos agentes que você abrir, para
   eles avisarem com `hc send`.
-- `terminal.space` e `terminal.tab` são os valores dos rótulos `herdr.space`
-  e `herdr.tab`. Repita os dois em todo terminal novo que deva aparecer na
-  sua aba.
+- `window.positions` reúne as ocorrências do endereço do terminal no layout.
+  Com uma ocorrência local, `terminal.space`, `terminal.tab` e `terminal.pane`
+  vêm dessa posição. Sem ela, espaço e aba podem vir dos rótulos. O ID do
+  painel fica vazio quando não foi possível distinguir uma ocorrência.
 - `where` é o rótulo legível "espaço / aba" escrito por quem mostra o
   terminal.
 - `terminal.placement` resume os três casos de posição, descritos abaixo.

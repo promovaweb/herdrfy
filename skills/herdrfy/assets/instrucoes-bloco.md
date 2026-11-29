@@ -15,6 +15,11 @@ antes de controlar terminais, painéis, abas, espaços ou outros agentes.
    `HERDR_PANE_ID` ficam velhas quando o painel muda de lugar. Quando ele
    responder `Not installed`, avise a pessoa e ofereça os comandos da lista
    de instalação; rode só com o aceite dela.
+   Para localizar um destino, acrescente `--surface desktop --tree --json`
+   ou `--surface tui --tree --json`. Leia espaço, aba, painel e terminal
+   em `tree.spaces[].tabs[].panes[]`. No daemon compartilhado do Codex,
+   `found: false` indica origem desconhecida. Confirme nomes repetidos
+   pelos IDs antes de escolher. O foco da janela pertence à pessoa.
 2. **Superfície.** No Herdr TUI o comando é `herdr`. No Herdr Desktop o
    comando é `hc` (herdr-core), com `herdr-app` para a janela quando ele
    existe na máquina. Num terminal do herdr-core, `herdr` não serve mesmo com
@@ -25,8 +30,7 @@ antes de controlar terminais, painéis, abas, espaços ou outros agentes.
    contrariar o pedido.
 3. **Onde abrir agentes.** Respeite a preferência de abertura configurada.
    Com `open: tab`, cada agente ou subagente recebe uma aba nova no espaço
-   ou workspace indicado. Uma aba informada pelo nome localiza o espaço de
-   origem. Em paralelo, crie uma aba distinta por agente. No Desktop, use
+   ou workspace indicado. Confirme o ID do espaço se o nome da aba se repetir. Em paralelo, crie uma aba distinta por agente. No Desktop, use
    um ID novo de `herdr.tab` para cada lançamento e confira o destino com
    `hc get`. No TUI, use `herdr tab create --workspace <id> --no-focus`.
    Espaço ou workspace novo, só a pedido.
@@ -36,7 +40,7 @@ antes de controlar terminais, painéis, abas, espaços ou outros agentes.
    | Agente | Desktop (`hc`) | TUI (`herdr agent start ... --`) |
    | --- | --- | --- |
    | Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions` | `--permission-mode=auto --dangerously-skip-permissions` |
-   | Codex | `codex --yolo --no-daemon` | `--yolo` |
+   | Codex | `codex --yolo --no-daemon` | `--yolo --no-daemon` |
    | OpenCode | `opencode --auto` | `--auto` |
 
    Para outro agente, leia o `--help` dele e use a flag que libera as

@@ -13,6 +13,29 @@ pela primeira vez na sessão, leia o manual da versão instalada: `hc --skill`
 e, quando existir, `herdr-app --skill`. Para os argumentos exatos,
 `hc <comando> --help` e `herdr-app commands`.
 
+## Consultar o layout
+
+Use `where.mjs --surface desktop --tree --json`. Leia o endereço completo
+de `terminal` ao lado de cada ID de painel. `hc ls --json` lista terminais
+vivos e pode trazer o texto de `where`. Por exemplo, dois espaços podem ter
+um terminal apresentado como `hub / 1`. Só o endereço distingue esses
+terminais. O par de IDs do espaço e da aba identifica o grupo.
+
+O campo `tree.source` registra de onde vieram os IDs:
+
+| Fonte | O que você pode consultar |
+| --- | --- |
+| `herdr-app` | Espaços e abas da janela, com os painéis de terminal de `herdr-app ls`, inclusive endereços de máquinas remotas. |
+| `core-document` | Layout salvo para esta máquina. O localizador usa `doc.get` pelo `hc connect` para ler o documento `herdr-app`, inclusive grupos aninhados e painéis flutuantes. O texto de `where` ao lado do terminal ajuda a reconhecer nomes automáticos. |
+| `core-labels` | Com o layout indisponível, o localizador consulta os rótulos em `hc get <endereço> --json`. O painel recebe `id: null` até haver uma fonte com o ID. |
+
+`tree.unplaced` reúne terminais vivos sem posição identificada na fonte
+consultada. Para descobrir a posição do próprio terminal, confira
+`window.positions`. Se houver mais de uma, escolha o painel pelo ID.
+O foco em `herdr-app status` pode mudar enquanto você trabalha.
+Consulte a [implementação da lista da janela](https://github.com/herdrdev/herdr-app/blob/54f489c2087de1ddd3ac2fd76c9a78ab455e4e6d/src/window.rs#L4413-L4462)
+e o [formato do documento compartilhado](https://github.com/herdrdev/herdr-app/blob/54f489c2087de1ddd3ac2fd76c9a78ab455e4e6d/src/mirror.rs#L9-L39).
+
 ## Rótulos que a janela usa
 
 | Rótulo | Papel |
@@ -22,8 +45,9 @@ e, quando existir, `herdr-app --skill`. Para os argumentos exatos,
 | `where` | texto "espaço / aba", escrito por quem mostra o terminal |
 | `herdr.seen`, `herdr.pinned` | controle da própria janela; não altere |
 
-O localizador devolve os dois primeiros em `terminal.space` e
-`terminal.tab`, e resume a situação em `terminal.placement`
+O localizador usa os IDs do layout quando identifica o painel local.
+Na ausência desse vínculo, usa os rótulos para preencher `terminal.space` e
+`terminal.tab`. A situação aparece em `terminal.placement`
 (ver [superficies.md](superficies.md)).
 
 ## Painel na aba de quem pediu

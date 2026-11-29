@@ -496,3 +496,85 @@ test("doctor: answers JSON with the expected sections", () => {
     assert.ok(key in data, `missing ${key}`);
   }
 });
+
+test("desktop tree: only exact addresses of terminal panes identify the caller", { skip: !unix }, () => {
+  const app = fakeCli("herdr-app", { ls: { spaces: ["remote/", ""].map((prefix) => ({
+    id: prefix + "sp1", name: "hub", tabs: [{
+      id: prefix + "tb1", name: "main", terminals: [
+        { terminal: prefix + "t1", pane: prefix + "p1", sub_agents: ["t3"] },
+      ],
+    }],
+  })), recent: [{ terminal: "t3" }] } });
+  const core = fakeCli("hc", { "get t1": { address: "t1", labels: {} },
+    ls: { terminals: [{ address: "t1" }, { address: "remote/t1" }, { address: "t3" }] } });
+  const env = cleanEnv({ PATH: `${app}:${core}:/usr/bin:/bin`, HC_TERMINAL_ID: "t1" });
+  const data = JSON.parse(run(where, ["--tree", "--json"], env).out);
+  assert.equal(data.tree.source, "herdr-app");
+  assert.deepEqual(data.window.positions, [{ space: "sp1", tab: "tb1", pane: "p1" }]);
+  assert.deepEqual([data.terminal.space, data.terminal.tab, data.terminal.pane], ["sp1", "tb1", "p1"]);
+  assert.deepEqual(data.neighbors, []);
+  assert.deepEqual(data.tree.unplaced.map((t) => t.id), ["t3"]);
+});
+
+test("core document: nested and floating panes retain distinct IDs and empty tabs", { skip: !unix }, () => {
+  const root = { type: "row", children: [{ type: "stack", children: [
+    { id: "p1", content: { terminal: "t1" } }, { id: "mod", content: { mod: "clock" } },
+  ] }], floating: [{ id: "p2", content: { terminal: "t2" } }] };
+  const core = fakeCli("hc", { connect: { jsonrpc: "2.0", id: 1, result: { value: { spaces: [
+    { id: "sp1", name: "", folder: "/work", tabs: [{ id: "tb1", name: "", root }, { id: "empty", root: {} }] },
+  ] } } }, ls: { terminals: [{ address: "t1", where: "hub / 1" }, { address: "t2" }] } });
+  const data = JSON.parse(run(where, ["--surface", "desktop", "--tree", "--json"], cleanEnv({ PATH: core + ":/usr/bin:/bin" })).out);
+  assert.equal(data.found, false);
+  assert.equal(data.tree.source, "core-document");
+  const [tab, empty] = data.tree.spaces[0].tabs;
+  assert.deepEqual(tab.panes.map((p) => [p.id, p.terminal]), [["p1", "t1"], ["mod", null], ["p2", "t2"]]);
+  assert.equal(tab.panes[0].where, "hub / 1");
+  assert.deepEqual(empty.panes, []);
+});
+
+test("label fallback keeps duplicate display names separate and pane IDs unknown", { skip: !unix }, () => {
+  const labels = { where: "hub / 1", "herdr.tab": "tb1" };
+  const answers = { ls: { terminals: ["t1", "t2", "t3"].map((address) => ({ address })) } };
+  for (const [address, space] of [["t1", "sp1"], ["t2", "sp2"], ["t3", null]]) {
+    answers["get " + address] = { address, labels: { ...labels, "herdr.space": space } };
+  }
+  const core = fakeCli("hc", answers);
+  const data = JSON.parse(run(where, ["--surface", "core", "--tree", "--json"], cleanEnv({ PATH: core + ":/usr/bin:/bin" })).out);
+  assert.equal(data.tree.source, "core-labels");
+  assert.deepEqual(data.tree.spaces.map((s) => [s.id, s.tabs[0].panes[0].id]), [["sp1", null], ["sp2", null]]);
+  assert.deepEqual(data.tree.unplaced.map((t) => t.id), ["t3"]);
+});
+
+test("shared Codex daemon never borrows a live environment address, even with explicit surface", { skip: !unix }, () => {
+  const proc = fakeProc({ 500: ["node", 501], 501: ["codex", 1, ["codex", "app-server", "daemon", "pid-update-loop"]] });
+  const core = fakeCli("hc", { ls: { terminals: [{ address: "t1" }] }, "get t1": { address: "t1" } });
+  const env = cleanEnv({ HERDRFY_PROC_ROOT: proc, HERDRFY_PID: "500", HC_TERMINAL_ID: "t1", HERDR_ENV: "1", PATH: core + ":/usr/bin:/bin" });
+  for (const flags of [[], ["--surface", "desktop", "--tree"]]) {
+    const data = JSON.parse(run(where, ["--json", ...flags], env).out);
+    assert.equal(data.detection.sharedDaemon, true);
+    assert.equal(data.found, false);
+    assert.equal(data.advice.open, null);
+  }
+});
+
+test("core shell PID recovers a local terminal despite a stale live address", { skip: !unix }, () => {
+  const proc = fakeProc({ 500: ["zsh", 501], 501: ["herdr-core", 1] });
+  const core = fakeCli("hc", { ls: { terminals: [{ address: "other/t1" }, { address: "t2" }] },
+    "get t1": { address: "t1", pid: 700 }, "get t2": { address: "t2", pid: 500 } });
+  const env = cleanEnv({ HERDRFY_PROC_ROOT: proc, HERDRFY_PID: "500", HC_TERMINAL_ID: "t1", PATH: core + ":/usr/bin:/bin" });
+  assert.equal(JSON.parse(run(where, ["--json"], env).out).terminal.id, "t2");
+});
+
+test("TUI tree stays available when shell PID contradicts a live environment pane", { skip: !unix }, () => {
+  const proc = fakeProc({ 500: ["zsh", 501], 501: ["herdr", 1] });
+  const tui = fakeCli("herdr", {
+    "workspace list": { result: { workspaces: [{ workspace_id: "w1", label: "hub" }] } },
+    "pane list": { result: { panes: [{ workspace_id: "w1", tab_id: "w1:t2", pane_id: "w1:p3", terminal_id: "term" }] } },
+    "pane process-info": { result: { process_info: { shell_pid: 999 } } },
+    "tab list": { result: { tabs: [{ tab_id: "w1:t2", label: "main" }] } },
+  });
+  const env = cleanEnv({ HERDRFY_PROC_ROOT: proc, HERDRFY_PID: "500", HERDR_PANE_ID: "w1:p3", PATH: tui + ":/usr/bin:/bin" });
+  const data = JSON.parse(run(where, ["--json", "--tree"], env).out);
+  assert.equal(data.found, false);
+  assert.deepEqual(data.tree.spaces[0].tabs[0].panes, [{ id: "w1:p3", terminal: "term" }]);
+});

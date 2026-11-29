@@ -11,11 +11,33 @@ node ~/.agents/skills/herdrfy/scripts/where.mjs --json
 
 A saída vem em inglês.
 
+## Encontrar um destino pelo nome
+
+Na instalação global, estes comandos consultam o Herdr sem mudar o foco:
+
+```bash
+node ~/.agents/skills/herdrfy/scripts/where.mjs --tree
+node ~/.agents/skills/herdrfy/scripts/where.mjs --surface desktop --tree
+node ~/.agents/skills/herdrfy/scripts/where.mjs --surface tui --tree
+node ~/.agents/skills/herdrfy/scripts/where.mjs --surface desktop --tree --json
+node ~/.agents/skills/herdrfy/scripts/where.mjs --surface tui --tree --json
+```
+
+Use a primeira forma quando o agente conhece a própria superfície. As demais
+permitem consultar uma superfície explícita. No Desktop, leia o ID do painel
+e o endereço do terminal na mesma linha. No TUI, siga o workspace até a aba
+e o painel. Com nomes repetidos, confira o caminho completo pelos IDs.
+
+O JSON inclui a origem da consulta em `tree.source` e os destinos em
+`tree.spaces[].tabs[].panes[]`. No Desktop sem janela local, o core pode
+fornecer o layout salvo nessa máquina. Se só houver rótulos, o ID do painel
+fica vazio. Veja [as fontes de localização](../../skills/herdrfy/references/desktop.md#consultar-o-layout).
+
 ## No Desktop
 
 ```text
 Surface:   Herdr Desktop / herdr-core (use hc, not herdr)
-Window:    herdr-app not on this machine; tabs and panes go through hc labels
+Window:    herdr-app not on this machine
 Terminal:  t1s in promovaweb / docs
 Space:     sp8ecd504c8ef5fec59681282f5b26d8c8
 Tab:       tb7ec6e34ffe93cd49a498cc401f4596ab
@@ -89,11 +111,11 @@ abra o `herdr` ou o Herdr Desktop e inicie o agente lá dentro.
 
 ## Quando o agente não está na superfície
 
-Se a resposta disser `this process is not a core terminal`, ou
-`does not run in a pane of this session`, o agente está fora daquela
-superfície. Ele ainda
-consegue operar por endereço, mas avisa você antes de abrir painéis, porque
-não existe "a mesma aba" de referência.
+Com `found: false`, a origem desta execução está desconhecida. Isso pode
+acontecer quando o Codex usa o daemon compartilhado. Consulte o inventário
+com `--surface desktop --tree` ou `--surface tui --tree` e indique um ID
+explícito ao pedir uma ação. Ao abrir uma nova sessão no painel desejado,
+use `codex --yolo --no-daemon` para manter os comandos ligados ao shell.
 
 ## Depois de mover
 

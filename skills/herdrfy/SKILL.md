@@ -78,7 +78,7 @@ arquivos; qualquer um serve.
 4. **Painel, aba ou auxiliar: a pessoa decide, depois o `advice`.** Antes de
    abrir qualquer coisa, confira `detection` e `mismatch` no localizador.
    Com `open: tab`, cada agente recebe sua própria aba nova. O nome da aba
-   de origem identifica o espaço. No Desktop, mantenha `herdr.space` e use um
+   de origem ajuda a encontrar o espaço. Confira o ID se houver nomes iguais. No Desktop, mantenha `herdr.space` e use um
    identificador novo para `herdr.tab` a cada lançamento. No TUI, crie uma
    aba por agente no workspace indicado.
    Quando a pessoa disser onde ("ao lado", "embaixo", "numa aba nova",
@@ -136,6 +136,21 @@ node <skill>/scripts/where.mjs                     # detecta a superfície
 node <skill>/scripts/where.mjs --surface desktop   # ou tui, quando a pessoa informou
 node <skill>/scripts/where.mjs --json              # para ler por script
 ```
+
+Para descobrir os destinos citados pela pessoa, rode a árvore da superfície:
+
+```bash
+node <skill>/scripts/where.mjs --surface desktop --tree --json
+node <skill>/scripts/where.mjs --surface tui --tree --json
+```
+
+Procure em `tree.spaces[].tabs[].panes[]`. No Desktop, `pane.id` identifica
+o painel e `pane.terminal` fornece o endereço aceito pelo `hc`. Compare o
+endereço inteiro, incluindo a máquina. Se dois caminhos tiverem o mesmo nome,
+apresente os IDs e peça que a pessoa indique o destino antes de agir.
+Com `detection.sharedDaemon`, o Codex está separado do painel que abriu a
+conversa. Consulte a árvore mesmo com `found: false`. Para que os comandos
+de uma nova sessão herdem o terminal, inicie com `codex --yolo --no-daemon`.
 
 Guarde da resposta: no Desktop, o endereço do terminal (`t1s`), o espaço
 (`sp...`), a aba (`tb...`), o `placement`, a pasta e se o `herdr-app` existe

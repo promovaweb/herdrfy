@@ -13,9 +13,10 @@ máquina e fica registrado no `argv` do terminal, onde dá para conferir.
 | Codex | `codex --yolo --no-daemon` | último argumento: `codex ... "tarefa"` |
 | OpenCode | `opencode --auto` | opção própria: `opencode --auto --prompt "tarefa"` |
 
-No Codex, `--no-daemon` é obrigatório dentro do herdr-core: sem ele os
-comandos do agente rodam num servidor de fundo, fora do terminal do `hc`. No
-TUI a flag é opcional e pode ficar.
+Use `--no-daemon` também no TUI. Assim os comandos do Codex continuam na
+árvore de processos do terminal que o iniciou, e o Herdrfy consegue conferir
+o PID do shell. Com o daemon compartilhado, várias janelas podem executar
+comandos pelo mesmo processo.
 
 ### Outros agentes
 
@@ -100,7 +101,7 @@ herdr-app do tab.new --name "revisão" --focus false \
 ```bash
 herdr agent start <nome> --kind claude --pane <painel> -- \
   --permission-mode=auto --dangerously-skip-permissions
-herdr agent start <nome> --kind codex --pane <painel> -- --yolo
+herdr agent start <nome> --kind codex --pane <painel> -- --yolo --no-daemon
 herdr agent start <nome> --kind opencode --pane <painel> -- --auto
 ```
 

@@ -3,6 +3,21 @@
 Todas as mudanças relevantes do Herdrfy são registradas neste arquivo. O
 projeto segue versionamento semântico.
 
+## [0.6.0](https://github.com/promovaweb/herdrfy/releases/tag/v0.6.0) (2026-11-29)
+
+- Acrescenta `--tree` ao localizador nas duas superfícies. No Desktop,
+  relaciona endereços e IDs dos painéis pela janela ou pelo layout salvo no
+  core. O inventário informa a fonte e os terminais sem posição identificada.
+- Detecta o daemon compartilhado do Codex no Linux. O inventário continua
+  acessível quando a origem é desconhecida. Use `--no-daemon` nos novos
+  lançamentos pelo Desktop e pelo TUI.
+- Depois de atualizar a skill, rode `instructions.mjs` nos projetos que
+  usam o bloco e acrescente `--global` para atualizar as instruções globais.
+
+Validação da versão: `npm run validate`, com 36 testes. A consulta real ao
+herdr-core 0.1.22 distinguiu dois terminais com o rótulo `hub / 1` em
+espaços diferentes.
+
 ## [0.5.2] - 2026-11-22
 
 - Atualiza a identidade visual do projeto e sua apresentação no README.

@@ -9,6 +9,7 @@
  *   node where.mjs                     detect the surface
  *   node where.mjs --surface desktop   use the surface the person named
  *   node where.mjs --surface tui
+ *   node where.mjs --surface desktop --tree   enumerate destinations
  *   node where.mjs --json              same answer as JSON
  *   node where.mjs --help              this text
  *
@@ -25,13 +26,15 @@
  * and stale IDs from a Herdr TUI that ran before on the same machine, and a
  * TUI started inside a core terminal inherits `HC_TERMINAL_ID`.
  *
+ * A shared Codex daemon has no reliable client address. In this case, a
+ * requested surface may be inspected but cannot be reported as the origin.
+ *
  * Test variables: `HERDRFY_PROC_ROOT` replaces `/proc` and `HERDRFY_PID`
  * replaces `process.pid` as the first pid of the walk, so the tests can build
  * a fake process tree.
  *
- * Desktop placement: a terminal sits in a window tab only when it carries both
- * `herdr.space` and `herdr.tab` labels. `terminal.placement` says which case
- * applies:
+ * Desktop placement: match the terminal address in the window or persisted
+ * machine layout, then fall back to the core labels. With labels alone:
  *   "tab"       both labels present; new panes repeat them
  *   "unlabeled" a `where` label exists but the tab labels do not (seen on
  *               terminals created by a client other than the window); there is
@@ -102,6 +105,7 @@
  *
  * Requirements: Node.js 18 or newer; `hc` or `herdr` on PATH.
  */
+import { desktopLayout, labelLayout, positions } from "./desktop-layout.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -166,11 +170,12 @@ const INSTALL = {
   ],
 };
 
-const USAGE = `Usage: node where.mjs [--surface desktop|tui] [--json]
+const USAGE = `Usage: node where.mjs [--surface desktop|tui] [--tree] [--json]
 
 Reports where this agent runs inside Herdr.
 
   --surface <name>  surface named by the person: desktop (also core, hc) or tui (also herdr)
+  --tree            list spaces/workspaces, tabs, panes and terminal addresses
   --json            print the answer as JSON
   -h, --help        show this text
 
@@ -185,6 +190,7 @@ function parseArgs(argv) {
       console.log(USAGE);
       process.exit(0);
     } else if (arg === "--json") options.json = true;
+    else if (arg === "--tree") options.tree = true;
     else if (arg === "--surface") options.surface = normalizeSurface(argv[++i]);
     else if (arg.startsWith("--surface=")) options.surface = normalizeSurface(arg.slice("--surface=".length));
     else fail(`Unknown argument: ${arg}`);
@@ -207,8 +213,8 @@ function normalizeSurface(value) {
 }
 
 /** Runs a command and returns its standard output. */
-function run(command, commandArgs) {
-  return execFileSync(command, commandArgs, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+function run(command, commandArgs, input) {
+  return execFileSync(command, commandArgs, { encoding: "utf8", input, timeout: 5000, maxBuffer: 16 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] });
 }
 
 /** Tells whether an executable exists on PATH, without spawning a process. */
@@ -247,22 +253,85 @@ function summarizeTerminal(t) {
 }
 
 /** Locates the terminal in herdr-core and lists the neighbors in the same tab. */
-function locateOnDesktop() {
-  const id = process.env.HC_TERMINAL_ID;
+function locateOnDesktop(includeTree, allowOrigin) {
+  const id = allowOrigin && process.env.HC_TERMINAL_ID;
   const window = { cli: "herdr-app", available: onPath("herdr-app") };
-  if (!id) {
-    // The person said Desktop, but this process is not a core terminal.
-    // Addresses still work: the list shows the live terminals.
-    const live = JSON.parse(run("hc", ["ls", "--json"])).terminals ?? [];
-    return { surface: "desktop", found: false, cli: "hc", window, terminal: null, neighbors: live.map(summarizeTerminal) };
+  let live;
+  function listLive() {
+    live ??= JSON.parse(run("hc", ["ls", "--json"])).terminals.map(summarizeTerminal);
+    return live;
   }
-  const terminal = summarizeTerminal(JSON.parse(run("hc", ["get", id, "--json"])));
+
+  function getLive(address) {
+    try {
+      const record = JSON.parse(run("hc", ["get", address, "--json"]));
+      return !record.state || record.state === "live" ? record : null;
+    } catch (error) {
+      if (error.status === 3) return null; // A terminal can disappear between list and get.
+      throw error;
+    }
+  }
+  const shell = allowOrigin ? paneShell("herdr-core") : undefined;
+  let record = id ? getLive(id) : null;
+  if (shell !== undefined && (!record || (record.pid && record.pid !== shell))) {
+    record = null;
+    for (const t of listLive()) {
+      if (t.id.includes("/")) continue; // A remote PID cannot identify a local ancestor.
+      const candidate = getLive(t.id);
+      if (candidate?.pid === shell) {
+        record = candidate;
+        break;
+      }
+    }
+  }
+  const terminal = record ? summarizeTerminal(record) : null;
+  const layout = (terminal || includeTree) ? desktopLayout(run, window.available) : null;
+  const placements = terminal ? positions(layout, terminal.id) : [];
+  if (terminal) terminal.pane = placements.length === 1 ? placements[0].pane : null;
+  window.positions = placements;
+  if (layout) window.source = layout.source;
+  // A layout move may reach the shared document before the terminal labels.
+  if (placements.length === 1 && !terminal.id.includes("/")) {
+    terminal.space = placements[0].space;
+    terminal.tab = placements[0].tab;
+    terminal.placement = "tab";
+  }
   let neighbors = [];
-  if (terminal.tab) {
-    const inTab = JSON.parse(run("hc", ["ls", "--json", "--label", `herdr.tab=${terminal.tab}`])).terminals ?? [];
-    neighbors = inTab.filter((t) => t.address !== terminal.id).map(summarizeTerminal);
+  if (!terminal) neighbors = listLive();
+  else if (placements.length === 1) {
+    const pos = placements[0];
+    const tab = layout.spaces.find((s) => s.id === pos.space).tabs.find((t) => t.id === pos.tab);
+    const inTab = new Set(tab.panes.map((p) => p.terminal));
+    neighbors = listLive().filter((t) => t.id !== terminal.id && inTab.has(t.id));
+  } else if (terminal.placement === "tab") {
+    const args = ["ls", "--json", "--label", `herdr.space=${terminal.space}`, "--label", `herdr.tab=${terminal.tab}`];
+    neighbors = JSON.parse(run("hc", args)).terminals.filter((t) => t.address !== terminal.id).map(summarizeTerminal);
   }
-  return { surface: "desktop", found: true, cli: "hc", window, terminal, neighbors };
+  const data = { surface: "desktop", found: Boolean(terminal), cli: "hc", window, terminal, neighbors };
+  if (includeTree) {
+    let tree = layout;
+    if (!tree) {
+      const details = listLive().map((t) => {
+        const record = getLive(t.id);
+        return record ? summarizeTerminal(record) : t;
+      });
+      tree = labelLayout(details);
+    }
+    const terminals = new Map(listLive().map((t) => [t.id, t]));
+    const placed = new Set();
+    for (const space of tree.spaces) {
+      for (const tab of space.tabs) {
+        for (const pane of tab.panes) {
+          if (!pane.terminal) continue;
+          placed.add(pane.terminal);
+          pane.where = terminals.get(pane.terminal)?.where ?? pane.where ?? null;
+        }
+      }
+    }
+    tree.unplaced = listLive().filter((t) => !placed.has(t.id));
+    data.tree = tree;
+  }
+  return data;
 }
 
 /** Reads the name and parent PID of a process from the process table. */
@@ -294,6 +363,18 @@ function processSurface() {
     current = parent;
   }
   return null;
+}
+
+/** A shared Codex daemon can inherit live IDs from a different client. */
+function sharedCodexDaemon() {
+  let proc = readProcess(START_PID);
+  while (proc) {
+    const args = readArgv(proc.pid);
+    if (SURFACE_BY_PROCESS[proc.name]) break;
+    if (proc.name === "codex" && args[1] === "app-server" && args[2] === "daemon") return true;
+    proc = proc.ppid > 1 ? readProcess(proc.ppid) : null;
+  }
+  return false;
 }
 
 /**
@@ -409,7 +490,8 @@ function readPreference() {
 function advise(data, preference) {
   const result = (open, direction, reason, source) => ({ open, direction, reason, source });
   if (data.surface === "desktop") {
-    if (!data.found) return result("auxiliary", null, "this process is not a core terminal; open terminals by address", "placement");
+    if (!data.found) return result(null, null, "origin unknown; select a destination by explicit ID", "placement");
+    if (data.window.positions.length > 1) return result(null, null, "this terminal appears in multiple panes; select the pane by ID", "placement");
     if (data.terminal.placement !== "tab") return result("auxiliary", null, "this terminal has no tab labels to repeat; a visible tab needs a new space, so ask first", "placement");
     if (preference.open !== "auto") return result(preference.open, null, `the person's preference in ${preference.file}`, "preference");
     const count = data.neighbors.length + 1;
@@ -443,12 +525,12 @@ function splitDirection(data) {
 }
 
 /** Walks up to the Herdr server and returns its direct child shell. */
-function paneShell() {
+function paneShell(host) {
   let current = readProcess(START_PID);
   while (current && current.ppid > 1) {
     const parent = readProcess(current.ppid);
     if (!parent) return undefined;
-    if (parent.name === "herdr") return current.pid;
+    if (SURFACE_BY_PROCESS[parent.name]) return parent.name === host ? current.pid : undefined;
     current = parent;
   }
   return undefined;
@@ -460,11 +542,23 @@ function paneShell() {
  * in a herdr-core terminal: those variables belong to a TUI that ran before,
  * and accepting the pane would send the agent to the wrong surface.
  */
-function locateOnTui(processSurfaceName) {
+function locateOnTui(allowOrigin, includeTree) {
   const workspaces = herdr("workspace", "list").workspaces;
   const panes = workspaces.flatMap((w) => herdr("pane", "list", "--workspace", w.workspace_id).panes);
   const workspaceSummary = workspaces.map((w) => ({ id: w.workspace_id, label: w.label, tabs: w.tab_count, panes: w.pane_count }));
-  const shell = paneShell();
+  const tabsByWorkspace = new Map();
+  function tabsOf(id) {
+    if (!tabsByWorkspace.has(id)) tabsByWorkspace.set(id, herdr("tab", "list", "--workspace", id).tabs);
+    return tabsByWorkspace.get(id);
+  }
+  const tree = includeTree ? { tree: { source: "herdr", spaces: workspaces.map((w) => ({
+    id: w.workspace_id, name: w.label, tabs: tabsOf(w.workspace_id).map((t) => ({
+      id: t.tab_id, name: t.label,
+      panes: panes.filter((p) => p.workspace_id === w.workspace_id && p.tab_id === t.tab_id)
+        .map((p) => ({ id: p.pane_id, terminal: p.terminal_id ?? null })),
+    })),
+  })) } } : {};
+  const shell = allowOrigin ? paneShell("herdr") : undefined;
   const envPane = process.env.HERDR_PANE_ID;
   let pane;
   let method = "processes";
@@ -479,17 +573,17 @@ function locateOnTui(processSurfaceName) {
       }
     });
   }
-  if (!pane && processSurfaceName !== "desktop") {
+  if (!pane && allowOrigin && shell === undefined) {
     method = "env";
     pane = panes.find((item) => item.pane_id === envPane);
   }
   if (!pane) {
     // This process does not run in a pane of this TUI session. The workspace
     // list lets the agent work with explicit IDs, without `--current`.
-    return { surface: "tui", found: false, cli: "herdr", workspace: null, tab: null, pane: null, neighbors: [], envCurrent: false, method: null, workspaces: workspaceSummary };
+    return { ...tree, surface: "tui", found: false, cli: "herdr", workspace: null, tab: null, pane: null, neighbors: [], envCurrent: false, method: null, workspaces: workspaceSummary };
   }
   const workspace = workspaces.find((w) => w.workspace_id === pane.workspace_id);
-  const tab = herdr("tab", "list", "--workspace", pane.workspace_id).tabs.find((t) => t.tab_id === pane.tab_id);
+  const tab = tabsOf(pane.workspace_id).find((t) => t.tab_id === pane.tab_id);
   // Geometry is optional: older servers or a failed call leave it unknown.
   let layout = null;
   try {
@@ -500,6 +594,7 @@ function locateOnTui(processSurfaceName) {
   const rect = layout?.panes?.find((p) => p.pane_id === pane.pane_id)?.rect;
   const inTab = panes.filter((p) => p.tab_id === pane.tab_id);
   return {
+    ...tree,
     surface: "tui",
     found: true,
     cli: "herdr",
@@ -523,9 +618,9 @@ function locateOnTui(processSurfaceName) {
 /** Prints the Desktop answer as text. */
 function printDesktop(data) {
   console.log("Surface:   Herdr Desktop / herdr-core (use hc, not herdr)");
-  console.log(`Window:    herdr-app ${data.window.available ? "available on this machine" : "not on this machine; tabs and panes go through hc labels"}`);
+  console.log(`Window:    herdr-app ${data.window.available ? "available on this machine" : "not on this machine"}`);
   if (!data.found) {
-    console.log("Terminal:  this process is not a core terminal; work with the addresses below.");
+    console.log("Terminal:  no confirmed core terminal for this process; use explicit addresses.");
   } else {
     const t = data.terminal;
     console.log(`Terminal:  ${t.id}${t.name ? ` (${t.name})` : ""}${t.where ? ` in ${t.where}` : ""}`);
@@ -537,12 +632,13 @@ function printDesktop(data) {
     } else {
       console.log("Placement: no herdr.space, herdr.tab or where label; this terminal is outside the window");
     }
+    for (const pos of data.window.positions) console.log(`Window:    space ${pos.space}  tab ${pos.tab}  pane ${pos.pane}`);
     if (t.identity) console.log(`Identity:  ${t.identity}`);
     console.log(`Folder:    ${t.cwd}`);
     if (t.program) console.log(`Program:   ${t.program}${t.status ? ` (${t.status})` : ""}`);
     if (t.parent) console.log(`Parent:    ${t.parent}`);
   }
-  for (const n of data.neighbors) {
+  for (const n of data.tree && !data.found ? [] : data.neighbors) {
     console.log(`Neighbor:  ${n.id}${n.name ? ` (${n.name})` : ""} ${n.program ?? ""}${n.status ? ` (${n.status})` : ""}${n.where ? ` in ${n.where}` : ""}`.trimEnd());
   }
 }
@@ -551,7 +647,7 @@ function printDesktop(data) {
 function printTui(data) {
   console.log("Surface:   Herdr TUI (use herdr, not hc)");
   if (!data.found) {
-    console.log("Pane:      this process does not run in a pane of this session; use explicit IDs, without --current.");
+    console.log("Pane:      no confirmed pane for this process; use explicit IDs, without --current.");
     for (const w of data.workspaces) console.log(`Workspace: ${w.label} (${w.id}), ${w.tabs} tab(s), ${w.panes} pane(s)`);
     return;
   }
@@ -574,7 +670,7 @@ function printInherited(data) {
   const names = data.detection.inheritedEnv;
   if (names.length === 0) return;
   const list = names.map((name) => `${name}=${process.env[name]}`).join(", ");
-  const base = data.detection.process ?? data.surface;
+  const base = data.detection.process ?? data.detection.env;
   if (base === "desktop") {
     console.log(`Warning:   ${list} came from a Herdr TUI; herdr commands from here reach the TUI, not this window. Use hc.`);
     // herdr-core 0.1.19+ keeps the environment it started with across updates
@@ -596,6 +692,8 @@ function print(data, json) {
   printInherited(data);
   if (data.missing) {
     console.log(`Not installed: ${data.missing} is not on PATH, so Herdr ${data.surface === "desktop" ? "Desktop" : "TUI"} cannot be read from here.`);
+  } else if (!data.surface && data.detection.sharedDaemon) {
+    console.log("Origin:    unknown (shared Codex daemon). List destinations with --surface desktop --tree or --surface tui --tree. Start Codex with --no-daemon for a terminal-bound session.");
   } else if (!data.surface) {
     console.log("Outside Herdr: this agent runs neither in a herdr-core terminal nor in a Herdr TUI pane.");
     const names = Object.entries({ herdr: data.installed.herdr, hc: data.installed.hc, "herdr-app": data.installed.herdrApp })
@@ -604,6 +702,18 @@ function print(data, json) {
     console.log(names.length > 0 ? `Installed: ${names.join(", ")}` : "Not installed: no Herdr binary on this machine.");
   } else if (data.surface === "desktop") printDesktop(data);
   else printTui(data);
+  if (data.detection.sharedDaemon && data.surface) console.log("Origin:    unknown (shared Codex daemon); use explicit destination IDs.");
+  if (data.tree) {
+    console.log(`Layout:    ${data.tree.source}`);
+    for (const s of data.tree.spaces) {
+      console.log(`${data.surface === "tui" ? "Workspace" : "Space"}: ${s.name ?? "(unnamed)"} [${s.id}]`);
+      for (const t of s.tabs) {
+        console.log(`  Tab: ${t.name ?? "(unnamed)"} [${t.id}]`);
+        for (const p of t.panes) console.log(`    Pane: ${p.id ?? "unknown"}${p.terminal ? "  Terminal: " + p.terminal : ""}${p.where ? "  " + p.where : ""}`);
+      }
+    }
+    for (const t of data.tree.unplaced ?? []) console.log(`Unplaced:  ${t.id}${t.where ? "  " + t.where : ""}`);
+  }
   if (data.install) {
     console.log("Install (ask the person first):");
     for (const item of data.install) console.log(`  ${item.product.padEnd(8)}${item.command}`);
@@ -621,24 +731,27 @@ function print(data, json) {
 
 const options = parseArgs(process.argv.slice(2));
 try {
-  const fromProcess = processSurface();
+  const detached = sharedCodexDaemon();
+  const fromProcess = detached ? null : processSurface();
   const fromEnv = envSurface();
-  const surface = options.surface ?? fromProcess ?? fromEnv;
+  const surface = options.surface ?? fromProcess ?? (detached ? null : fromEnv);
   const detection = {
+    ...(detached ? { sharedDaemon: true } : {}),
     process: fromProcess,
     env: fromEnv,
     termProgram: process.env.TERM_PROGRAM || null,
-    inheritedEnv: inheritedEnv(fromProcess ?? surface),
+    inheritedEnv: inheritedEnv(fromProcess ?? (detached ? null : fromEnv)),
   };
   const mismatch = Boolean(options.surface && fromProcess && options.surface !== fromProcess);
+  const allowOrigin = !detached && !mismatch && (!fromEnv || fromProcess || fromEnv === surface);
   const installed = installedBinaries();
   let data;
   if (surface === "desktop" && !installed.hc) {
     data = { surface, found: false, missing: "hc", install: installCommands(["desktop", "core"]) };
   } else if (surface === "tui" && !installed.herdr) {
     data = { surface, found: false, missing: "herdr", install: installCommands(["tui"]) };
-  } else if (surface === "desktop") data = locateOnDesktop();
-  else if (surface === "tui") data = locateOnTui(fromProcess);
+  } else if (surface === "desktop") data = locateOnDesktop(options.tree, allowOrigin);
+  else if (surface === "tui") data = locateOnTui(allowOrigin, options.tree);
   else {
     data = { surface: null, found: false };
     if (!installed.herdr && !installed.hc) data.install = installCommands();
@@ -647,6 +760,7 @@ try {
   data.detection = detection;
   if (mismatch) data.mismatch = true;
   data.agent = detectAgent(data.terminal?.program ?? data.pane?.agent);
+  if (detached) data.agent.permissions = null;
   const preference = readPreference();
   data.preference = preference;
   data.advice = data.missing ? { open: null, direction: null, reason: `${data.missing} is not installed`, source: "placement" } : advise(data, preference);
