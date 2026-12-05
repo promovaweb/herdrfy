@@ -23,8 +23,8 @@ const doctor = join(scripts, "doctor.mjs");
 const unix = process.platform !== "win32";
 
 /** Runs a script and returns exit code, stdout and stderr. */
-function run(script, args, env = process.env) {
-  const r = spawnSync(process.execPath, [script, ...args], { encoding: "utf8", env });
+function run(script, args, env = process.env, cwd = undefined) {
+  const r = spawnSync(process.execPath, [script, ...args], { encoding: "utf8", env, cwd });
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
 
@@ -631,7 +631,8 @@ test("doctor: checks agy binary, template, skill and ~/.gemini/GEMINI.md block",
   makeBin("herdr", 'if [ "$1" = "--version" ]; then echo "herdr 0.9.5"; elif [ "$1" = "status" ]; then echo "status: running"; elif [ "$1" = "integration" ]; then echo "antigravity-cli: not installed (/tmp/hook)"; fi');
 
   const env = cleanEnv({ HOME: fakeHome, XDG_CONFIG_HOME: xdgConfig, PATH: `${binDir}:/usr/bin:/bin` });
-  const before = JSON.parse(run(doctor, ["--json"], env).out);
+  // Runs outside this repository: its own .agents/skills/herdrfy link would count as installed.
+  const before = JSON.parse(run(doctor, ["--json"], env, fakeHome).out);
   assert.equal(before.agents.agy.version, "1.5.25");
   assert.equal(before.config.agy.file, join(fakeHome, ".gemini", "GEMINI.md"));
   assert.equal(before.config.agy.exists, false);
@@ -648,7 +649,7 @@ test("doctor: checks agy binary, template, skill and ~/.gemini/GEMINI.md block",
   writeFileSync(join(xdgConfig, "herdr-core", "templates", "agy-yolo.md"), "---\ncommand: agy --dangerously-skip-permissions\n---\n");
   writeFileSync(join(fakeHome, ".gemini", "GEMINI.md"), "<!-- herdrfy:start -->\nblock\n<!-- herdrfy:end -->\n");
 
-  const after = JSON.parse(run(doctor, ["--json"], env).out);
+  const after = JSON.parse(run(doctor, ["--json"], env, fakeHome).out);
   assert.ok(after.skills.herdrfy.includes(join(fakeHome, ".gemini", "config", "skills")));
   assert.ok(after.templates.names.includes("agy-yolo"));
   assert.equal(after.config.agy.exists, true);

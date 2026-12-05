@@ -42,6 +42,38 @@ No Antigravity CLI (`agy`), cada arquivo de regras (`AGENTS.md` do projeto e
 `~/.gemini/GEMINI.md`) é cortado em 24.000 bytes. Mantenha esses arquivos
 abaixo desse limite para evitar perda de regras.
 
+## Pastas que cada agente lê no projeto
+
+O bloco de instruções resolve as regras. Skills, MCP e hooks do projeto ficam
+nas pastas de cada agente, dentro do próprio repositório:
+
+| Agente | Regras | Skills | MCP | Hooks |
+| --- | --- | --- | --- | --- |
+| Claude Code | `CLAUDE.md` | `.claude/skills/` | `.mcp.json` | `.claude/settings.json` |
+| Codex | `AGENTS.md` | `.agents/skills/` | `.codex/config.toml` | `.codex/hooks.json` |
+| Antigravity CLI | `AGENTS.md`, `GEMINI.md` | `.agents/skills/` | `.agents/plugins/<nome>/mcp_config.json` | `.agents/hooks.json` |
+| OpenCode | `AGENTS.md` | `.agents/skills/`, `.claude/skills/` | `opencode.json` | plugins do OpenCode |
+
+Ao preparar um repositório para os agentes:
+
+1. Guarde cada skill uma vez, em `.agents/skills/<nome>/` (ou em
+   `skills/<nome>/` quando o repositório distribui skills pelo
+   `npx skills add`, com `.agents/skills/<nome>` como link relativo).
+2. Crie `.claude/skills/<nome>` como link relativo para a mesma pasta. Link,
+   nunca cópia.
+3. Deixe `CLAUDE.md` como link para `AGENTS.md`, salvo quando ele usa recurso
+   só do Claude, como import `@arquivo`.
+4. Mantenha o `.mcp.json` como fonte e espelhe os servidores no
+   `.codex/config.toml` e no plugin do `agy`, com caminho de comando que não
+   dependa do `PATH` do shell interativo.
+5. Ao documentar a instalação de skills, liste os agentes:
+   `npx skills add <origem> -a claude-code -a codex -a antigravity-cli -a opencode`.
+
+O formato dos arquivos do `agy` (`plugin.json`, `mcp_config.json`,
+`hooks.json`) está na documentação embutida dele, em
+`~/.gemini/antigravity-cli/builtin/skills/agy-customizations/`. Confira lá
+antes de criar um arquivo novo.
+
 O bloco fica entre dois marcadores:
 
 ```markdown

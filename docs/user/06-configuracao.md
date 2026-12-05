@@ -72,3 +72,11 @@ script reconhece e regrava com os atuais.
 
 Se o seu `AGENTS.md` já tem instruções de Herdr escritas à mão que dizem o
 contrário do bloco, o agente aponta as linhas e pergunta qual fica.
+
+O bloco cuida das regras. Para que as skills, os servidores MCP e os hooks
+do projeto também cheguem ao Claude Code, ao Codex e ao Antigravity CLI,
+guarde cada skill uma vez em `.agents/skills/<nome>/`, crie o link
+`.claude/skills/<nome>` para a mesma pasta e espelhe o `.mcp.json` no
+`.codex/config.toml` e no plugin do `agy` em `.agents/plugins/<nome>/`. A
+tabela completa de pastas por agente está na referência
+`instrucoes.md` da skill.

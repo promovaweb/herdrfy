@@ -3,6 +3,12 @@
 Todas as mudanças relevantes do Herdrfy são registradas neste arquivo. O
 projeto segue versionamento semântico.
 
+## [Unreleased]
+
+- Liga a skill em `.agents/skills/herdrfy` e `.claude/skills/herdrfy` por link relativo para quem trabalha no repositório.
+- O teste do `doctor` para o `agy` roda fora do repositório, porque o link `.agents/skills/herdrfy` contaria como skill instalada.
+- A referência `instrucoes.md` e o guia de configuração descrevem as pastas que Claude Code, Codex, Antigravity e OpenCode leem no projeto (regras, skills, MCP e hooks) e como preparar um repositório para os três.
+
 ## [0.7.0](https://github.com/promovaweb/herdrfy/compare/v0.6.0...v0.7.0) (2026-12-05)
 
 Esta versão passa a tratar o Antigravity CLI (`agy`) como agente de primeira
