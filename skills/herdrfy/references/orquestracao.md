@@ -93,6 +93,8 @@ espere e releia.
 
 ```bash
 # 1. Lançar na sua aba, com a tarefa no comando
+#    Para o agy, passe a primeira tarefa com -i:
+#    agy --dangerously-skip-permissions -i "<tarefa>"
 hc run --bg --name revisor --cwd "$PWD" \
   --label herdr.space=<seu-espaço> --label herdr.tab=<sua-aba> \
   claude --permission-mode=auto --dangerously-skip-permissions "<tarefa>"
@@ -128,7 +130,7 @@ segundo achado depois da correção."`.
 # 1. Painel na sua aba
 herdr pane split <seu-painel> --direction right --cwd "$PWD" --no-focus
 
-# 2. Agente com as flags
+# 2. Agente com as flags (claude, codex, agy ou opencode; ver agentes.md)
 herdr agent start revisor --kind codex --pane <painel-novo> -- --yolo --no-daemon
 
 # 3. Tarefa, esperando o fim do turno

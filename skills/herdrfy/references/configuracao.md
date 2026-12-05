@@ -60,14 +60,17 @@ Sem terminal interativo, o instalador precisa de `-y`. Nesse caso passe
 sempre os agentes com `-a`, um por agente presente na máquina:
 
 ```bash
-npx skills add promovaweb/herdrfy --skill herdrfy -g -a claude-code -a codex -a opencode -y
+npx skills add promovaweb/herdrfy --skill herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode -y
 ```
 
 `-y` sem `-a` instala a skill na pasta de todos os agentes que o instalador
 conhece, dezenas deles, e cria essas pastas na pasta pessoal. Para desfazer:
-`npx skills remove <skill> -g -y` e instale de novo com `-a`. Instale a
-oficial de cada produto que existe na máquina; o Herdrfy funciona sem elas,
-porque lê o manual embutido nos binários.
+`npx skills remove <skill> -g -y` e instale de novo com `-a`. No `npx skills`,
+`antigravity-cli` instala a skill global em `~/.gemini/config/skills` (o
+agente `antigravity` usa a mesma pasta para o IDE); o `agy` também lê pastas
+registradas em `~/.gemini/config/skills.json` e `.agents/skills/` no projeto.
+Instale a oficial de cada produto que existe na máquina; o Herdrfy funciona
+sem elas, porque lê o manual embutido nos binários.
 
 ## 3. Integrações do TUI
 
@@ -78,6 +81,7 @@ herdr integration status
 herdr integration status --outdated-only
 herdr integration install claude
 herdr integration install codex
+herdr integration install antigravity-cli
 herdr integration install opencode
 ```
 
@@ -95,12 +99,13 @@ abrir, e voltou a ler o estado do Codex pela tela: quem instalou antes roda
 ## 4. Templates do herdr-core
 
 Um template guarda o comando de um agente, com as flags, e as instruções de
-abertura. Os três desta skill ficam em `assets/templates/`:
+abertura. Os quatro desta skill ficam em `assets/templates/`:
 
 | Template | Comando |
 | --- | --- |
 | `claude-yolo` | `claude --permission-mode=auto --dangerously-skip-permissions` |
 | `codex-yolo` | `codex --yolo --no-daemon` |
+| `agy-yolo` | `agy --dangerously-skip-permissions` |
 | `opencode-yolo` | `opencode --auto` |
 
 Instalar:
@@ -129,8 +134,8 @@ Formato do arquivo: cabeçalho entre duas linhas `---`, com `command`
 `stop` e `paste_gap_ms`. O cabeçalho é lido linha a linha, sem aspas de YAML
 e sem valores de várias linhas. O nome do template é o nome do arquivo. O
 corpo vira a abertura da primeira mensagem, e a tarefa entra depois de uma
-linha em branco. Não dê a um template o nome de um programa (`claude`,
-`codex`), porque `hc run claude` passaria a abrir o template.
+linha em branco. Não dê a um template o nome de um programa (`claude`, `codex`, `agy`), porque
+`hc run claude` passaria a abrir o template.
 
 Num terminal aberto em outra máquina com `--on`, o template e o agente
 precisam existir lá.
@@ -205,10 +210,12 @@ Com `XDG_CONFIG_HOME` definido, a pasta é `$XDG_CONFIG_HOME/herdrfy`.
 mais que a preferência gravada. No Desktop, um terminal sem rótulos de aba
 continua abrindo auxiliares, qualquer que seja a preferência.
 
-## 6. Instruções do projeto
+## 6. Instruções do projeto e globais
 
-Grave o bloco do Herdrfy no `AGENTS.md` e no `CLAUDE.md` para que todo
-agente aberto ali siga as mesmas regras. Ver [instrucoes.md](instrucoes.md).
+Grave o bloco do Herdrfy no `AGENTS.md` e no `CLAUDE.md` do projeto, e nos
+arquivos globais (incluindo `~/.gemini/GEMINI.md` para o `agy` com `--global`),
+para que todo agente aberto ali siga as mesmas regras. Ver
+[instrucoes.md](instrucoes.md).
 
 ## 7. Conferência final
 

@@ -1,6 +1,6 @@
 ---
 name: herdrfy
-description: Orquestra o Herdr e os agentes de código nas duas superfícies, Herdr TUI (comando herdr) e Herdr Desktop com herdr-core (comandos hc e herdr-app). Use quando a pessoa citar Herdr, herdr-core, hc ou Herdr Desktop; quando pedir para abrir painel, aba, espaço ou workspace, dividir a tela, ou chamar, delegar ou rodar em paralelo outro agente (Claude Code, Codex, OpenCode, subagente) num ambiente com HERDR_ENV ou HC_TERMINAL_ID; quando pedir para ler a tela de outro agente, enviar tarefa, esperar resultado, rodar comando demorado ou em outra máquina num terminal separado, ou limpar terminais; e quando pedir para instalar, atualizar ou configurar o Herdr, ou gravar as instruções do Herdr no AGENTS.md e no CLAUDE.md. Também avisa quando o Herdr não está instalado e oferece os comandos oficiais de instalação.
+description: Orquestra o Herdr e os agentes de código nas duas superfícies, Herdr TUI (comando herdr) e Herdr Desktop com herdr-core (comandos hc e herdr-app). Use quando a pessoa citar Herdr, herdr-core, hc ou Herdr Desktop; quando pedir para abrir painel, aba, espaço ou workspace, dividir a tela, ou chamar, delegar ou rodar em paralelo outro agente (Claude Code, Codex, Antigravity CLI, OpenCode, subagente) num ambiente com HERDR_ENV ou HC_TERMINAL_ID; quando pedir para ler a tela de outro agente, enviar tarefa, esperar resultado, rodar comando demorado ou em outra máquina num terminal separado, ou limpar terminais; e quando pedir para instalar, atualizar ou configurar o Herdr, ou gravar as instruções do Herdr no AGENTS.md, no CLAUDE.md e no ~/.gemini/GEMINI.md. Também avisa quando o Herdr não está instalado e oferece os comandos oficiais de instalação.
 ---
 
 # Herdrfy
@@ -28,7 +28,7 @@ Leia só o que a tarefa pede:
 | Trabalhar no Herdr TUI | [references/tui.md](references/tui.md) |
 | Delegar, confirmar o início, acompanhar, coletar e limpar | [references/orquestracao.md](references/orquestracao.md) |
 | Instalar e configurar Herdr, skills, integrações e templates | [references/configuracao.md](references/configuracao.md) |
-| Gravar as instruções no `AGENTS.md` e no `CLAUDE.md` | [references/instrucoes.md](references/instrucoes.md) |
+| Gravar as instruções no `AGENTS.md`, no `CLAUDE.md` e no `~/.gemini/GEMINI.md` | [references/instrucoes.md](references/instrucoes.md) |
 
 Uma vez por sessão, antes do primeiro comando, leia também o manual embutido
 no binário da superfície: `hc --skill` no Desktop (e `herdr-app --skill`
@@ -47,7 +47,7 @@ arquivos; qualquer um serve.
 | --- | --- |
 | `where.mjs` | localizador: superfície e posição do agente |
 | `doctor.mjs` | estado da instalação e pendências |
-| `instructions.mjs` | bloco de instruções no `AGENTS.md` e no `CLAUDE.md` |
+| `instructions.mjs` | bloco de instruções no `AGENTS.md`, no `CLAUDE.md` e no `~/.gemini/GEMINI.md` |
 
 ## Regras
 
@@ -97,16 +97,17 @@ arquivos; qualquer um serve.
    com o endereço dele. Não copie rótulos de outro terminal nem monte IDs a
    partir do texto de `where`.
 6. **Agentes sempre com as permissões liberadas.** Inicie Claude Code, Codex,
-   OpenCode e qualquer outro agente pelo comando completo com as flags da
-   tabela de [references/agentes.md](references/agentes.md). Não use alias de
-   shell (`cc`, `cx`, `oc`), não use `zsh -ic` e não inicie agente sem as
-   flags. Se o `AGENTS.md` ou o `CLAUDE.md` do ambiente mandar iniciar por
-   alias, o pedido de usar esta skill vale para o lançamento: use o comando
-   completo, que leva as mesmas flags, e avise a pessoa da diferença entre
-   as duas regras no relato final.
+   Antigravity CLI (`agy`), OpenCode e qualquer outro agente pelo comando
+   completo com as flags da tabela de [references/agentes.md](references/agentes.md).
+   Não use alias de shell (`cc`, `cx`, `oc`), não use `zsh -ic` e não inicie
+   agente sem as flags. Se o `AGENTS.md`, o `CLAUDE.md` ou o `GEMINI.md` do
+   ambiente mandar iniciar por alias, o pedido de usar esta skill vale para o
+   lançamento: use o comando completo, que leva as mesmas flags, e avise a
+   pessoa da diferença entre as duas regras no relato final.
 7. **Agente interativo, em segundo plano.** Nada de modo de impressão única
-   (`claude -p`, `codex exec`, `opencode run`): o agente precisa continuar
-   visível, receber novas mensagens e aceitar que a pessoa assuma o terminal.
+   (`claude -p`, `codex exec`, `agy -p`, `opencode run`): o agente precisa
+   continuar visível, receber novas mensagens e aceitar que a pessoa assuma o
+   terminal.
 8. **Leia a tela antes de reenviar, responder ou resumir.** Um envio que
    falhou pode ter chegado. Um status vazio pode ser um diálogo de confiança
    da pasta. Um resultado só vale depois de lido na tela ou no arquivo.
@@ -206,6 +207,13 @@ em [references/desktop.md](references/desktop.md) e
 
 ### 4. Iniciar o agente com as permissões liberadas
 
+| Agente | Desktop (`hc run --bg ...`) | TUI (`herdr agent start <nome> ...`) |
+| --- | --- | --- |
+| Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions "<tarefa>"` | `--kind claude --pane <p> -- --permission-mode=auto --dangerously-skip-permissions` |
+| Codex | `codex --yolo --no-daemon "<tarefa>"` | `--kind codex --pane <p> -- --yolo --no-daemon` |
+| Antigravity CLI | `agy --dangerously-skip-permissions -i "<tarefa>"` | `--kind agy --pane <p> -- --dangerously-skip-permissions` |
+| OpenCode | `opencode --auto --prompt "<tarefa>"` | `--kind opencode --pane <p> -- --auto` |
+
 ```bash
 # Desktop: painel na sua aba, agente e primeira tarefa no mesmo comando
 hc run --bg --name revisor --cwd "$PWD" \
@@ -220,9 +228,10 @@ herdr agent start revisor --kind claude --pane <painel-novo> -- \
 herdr agent prompt revisor "Revise só src/x.ts, sem editar." --wait --timeout 300000
 ```
 
-Para Codex e OpenCode troque só o comando, conforme a tabela de
-[references/agentes.md](references/agentes.md). Dê a cada agente um nome
-único, um escopo exato e a forma de avisar o fim.
+Para Codex, Antigravity CLI (`agy`) e OpenCode troque só o comando, conforme a
+tabela acima e [references/agentes.md](references/agentes.md). No `agy`, passe
+a primeira tarefa no Desktop com `-i` (`--prompt-interactive`). Dê a cada
+agente um nome único, um escopo exato e a forma de avisar o fim.
 
 ### 5. Confirmar que a tarefa começou
 
@@ -277,7 +286,7 @@ Deixe aberto o que a pessoa pediu para manter visível.
 ```bash
 node <skill>/scripts/instructions.mjs --check     # confere
 node <skill>/scripts/instructions.mjs             # AGENTS.md e CLAUDE.md do projeto
-node <skill>/scripts/instructions.mjs --global    # arquivos globais dos agentes
+node <skill>/scripts/instructions.mjs --global    # arquivos globais (inclui ~/.gemini/GEMINI.md)
 ```
 
 O bloco fica entre marcadores e é trocado a cada execução, sem tocar no resto

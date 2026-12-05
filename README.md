@@ -49,11 +49,11 @@ Com a skill instalada, o agente:
 - descobre a superfície e a posição dele: terminal, espaço e aba no Desktop; workspace, aba e painel no TUI, com o tamanho do painel, os vizinhos e qual agente ele é;
 - abre o terminal novo onde a pessoa disser. Sem indicação, usa a mesma aba enquanto ela comporta mais um painel legível e passa para uma aba nova quando não comporta, ou segue a preferência gravada pela pessoa;
 - avisa quando o Herdr não está instalado e oferece os comandos oficiais de instalação para Linux, macOS ou Windows;
-- inicia Claude Code, Codex, OpenCode e outros agentes com as permissões liberadas, pelo comando completo, sem alias de shell;
+- inicia Claude Code, Codex, Antigravity CLI (`agy`), OpenCode e outros agentes com as permissões liberadas, pelo comando completo, sem alias de shell;
 - envia tarefas, lê a tela dos agentes, espera o fim do trabalho e confere o resultado antes de resumir;
 - usa o herdr-core para comandos demorados, arquivos e terminais em outras máquinas;
 - configura o Herdr: binários, skills oficiais, integrações, templates e arquivos de configuração;
-- grava as regras no `AGENTS.md` e no `CLAUDE.md`, para os próximos agentes seguirem o mesmo método.
+- grava as regras no `AGENTS.md`, no `CLAUDE.md` e, com `--global`, no `~/.gemini/GEMINI.md`, para os próximos agentes seguirem o mesmo método.
 
 ## Instalação
 
@@ -64,7 +64,7 @@ npx skills add promovaweb/herdrfy --skill herdrfy -g
 `-g` instala para todos os seus projetos. Sem `-g`, a skill entra só no projeto atual. O instalador pergunta para quais agentes instalar. Para responder no próprio comando, liste os agentes com `-a`:
 
 ```bash
-npx skills add promovaweb/herdrfy --skill herdrfy -g -a claude-code -a codex -a opencode -y
+npx skills add promovaweb/herdrfy --skill herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode -y
 ```
 
 Não use `-y` sem `-a`: o instalador cria a skill na pasta de todos os agentes que ele conhece, mesmo os que você não tem.
@@ -86,7 +86,7 @@ npx skills remove herdrfy -g
 
 ### Templates do herdr-core (opcional)
 
-Quem usa o Herdr Desktop pode copiar os três templates da skill, que guardam o comando completo de cada agente:
+Quem usa o Herdr Desktop pode copiar os quatro templates da skill, que guardam o comando completo de cada agente:
 
 ```bash
 mkdir -p ~/.config/herdr-core/templates
@@ -170,6 +170,7 @@ Todo agente é iniciado pelo comando completo, com as permissões liberadas:
 | --- | --- |
 | Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions` |
 | Codex | `codex --yolo --no-daemon` |
+| Antigravity CLI | `agy --dangerously-skip-permissions` |
 | OpenCode | `opencode --auto` |
 
 Nesse modo o agente edita arquivos e roda comandos sem pedir confirmação. Use em máquinas e pastas onde isso é aceitável para você. A skill compensa com tarefas de escopo escrito e leva para você qualquer pergunta que o agente ainda fizer.
@@ -182,7 +183,7 @@ node ~/.agents/skills/herdrfy/scripts/instructions.mjs --check
 node ~/.agents/skills/herdrfy/scripts/instructions.mjs
 ```
 
-O bloco fica entre os marcadores `<!-- herdrfy:start -->` e `<!-- herdrfy:end -->` no `AGENTS.md` e no `CLAUDE.md`. Ele é trocado a cada execução sem tocar no resto do arquivo. Com `--global`, ele vai para os arquivos globais dos agentes.
+O bloco fica entre os marcadores `<!-- herdrfy:start -->` e `<!-- herdrfy:end -->` no `AGENTS.md` e no `CLAUDE.md`. Ele é trocado a cada execução sem tocar no resto do arquivo. Com `--global`, ele vai para os arquivos globais dos agentes (incluindo `~/.gemini/GEMINI.md` para o `agy`).
 
 ## Saída para scripts
 

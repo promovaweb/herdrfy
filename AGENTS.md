@@ -4,7 +4,9 @@ Este repositório guarda a skill `herdrfy`: o método para um agente de código
 se localizar, abrir painéis, iniciar e acompanhar outros agentes e configurar
 o Herdr, no Herdr TUI (`herdr`) e no Herdr Desktop com herdr-core (`hc`,
 `herdr-app`). A instalação é feita com
-`npx skills add promovaweb/herdrfy --skill herdrfy -g`.
+`npx skills add promovaweb/herdrfy --skill herdrfy -g` (ou
+`npx skills add promovaweb/herdrfy --skill herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode -y`
+sem terminal interativo).
 
 ## Idioma
 
@@ -36,9 +38,13 @@ inglês como ele escreve.
   real. Não escreva sintaxe de memória.
 - Os comandos completos dos agentes (`claude --permission-mode=auto
   --dangerously-skip-permissions`, `codex --yolo --no-daemon`,
-  `opencode --auto`) aparecem iguais em `references/agentes.md`,
-  `references/configuracao.md`, `assets/instrucoes-bloco.md` e
-  `assets/templates/`. Ao mudar um, mude todos; o validador confere.
+  `agy --dangerously-skip-permissions`, `opencode --auto`) aparecem iguais em
+  `references/agentes.md`, `references/configuracao.md`,
+  `assets/instrucoes-bloco.md` e `assets/templates/`. Ao mudar um, mude todos;
+  o validador confere.
+- Nenhum arquivo de instrução (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`,
+  referências e bloco de instruções) passa de 24.000 bytes, limite por arquivo
+  de regras do Antigravity CLI (`agy`). O validador confere.
 - A skill nunca instrui o uso de alias de shell para iniciar agentes.
 - Texto de instrução em prosa direta, verbos no imperativo, sem travessão
   como pontuação, sem clichês de abertura ou fechamento e sem as famílias de

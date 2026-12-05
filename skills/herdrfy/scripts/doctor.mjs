@@ -3,8 +3,10 @@
  * File: skills/herdrfy/scripts/doctor.mjs
  * Description: Shows the state of the Herdr installation on this machine
  * without changing anything: binaries and versions, servers, TUI
- * integrations, skills, herdr-core templates, coding agents and configuration
- * files. The skill reads the answer to know what is left to set up.
+ * integrations, skills (including Antigravity CLI), herdr-core templates,
+ * coding agents (`claude`, `codex`, `agy`, `opencode`) and configuration files
+ * (including the Herdrfy block in `~/.gemini/GEMINI.md`). The skill reads the
+ * answer to know what is left to set up.
  *
  * Usage:
  *   node doctor.mjs          readable text
@@ -21,9 +23,10 @@
  * Requirements: Node.js 18 or newer.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, dirname, join, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const USAGE = `Usage: node doctor.mjs [--json]
 
@@ -48,6 +51,45 @@ for (const arg of process.argv.slice(2)) {
 
 const home = homedir();
 const configHome = process.env.XDG_CONFIG_HOME || join(home, ".config");
+const here = dirname(fileURLToPath(import.meta.url));
+
+/** Writes a path with `~` when it sits inside the home folder. */
+function withTilde(path) {
+  return path === home || path.startsWith(home + sep) ? `~${path.slice(home.length)}`.split(sep).join("/") : path;
+}
+
+/** Reads extra global skill directories registered in `~/.gemini/config/skills.json`. */
+function readAgySkillDirs(file) {
+  if (!existsSync(file)) return [];
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    const entries = Array.isArray(parsed?.entries) ? parsed.entries : [];
+    return entries
+      .map((entry) => (typeof entry === "string" ? entry : entry?.path))
+      .filter((p) => typeof p === "string" && p.length > 0)
+      .map((p) => (p === "~" ? home : p.startsWith("~/") ? join(home, p.slice(2)) : p));
+  } catch {
+    return [];
+  }
+}
+
+/** Tells whether a file contains a Herdrfy instruction block (current or legacy markers). */
+function hasHerdrfyBlock(file) {
+  if (!existsSync(file)) return false;
+  try {
+    const text = readFileSync(file, "utf8");
+    const pairs = [
+      ["<!-- herdrfy:start -->", "<!-- herdrfy:end -->"],
+      ["<!-- herdrfy:inicio -->", "<!-- herdrfy:fim -->"],
+    ];
+    return pairs.some(([start, end]) => {
+      const from = text.indexOf(start);
+      return from >= 0 && text.indexOf(end) > from;
+    });
+  } catch {
+    return false;
+  }
+}
 
 /** Runs a command and returns its output, or `undefined` when it fails. */
 function attempt(command, commandArgs) {
@@ -120,19 +162,28 @@ if (binaries.herdr.path) {
   }
 }
 
-// Skills: looks in the global folders and in the current project.
-const skillDirs = [
+// Skills: looks in the global folders (including Antigravity CLI) and in the current project.
+const agyRegisteredDirs = readAgySkillDirs(join(home, ".gemini", "config", "skills.json"));
+const agySkillDirs = [...new Set([
+  join(home, ".gemini", "config", "skills"),
+  ...agyRegisteredDirs,
+  join(process.cwd(), ".agents", "skills"),
+])];
+const skillDirs = [...new Set([
   join(home, ".agents", "skills"),
   join(home, ".claude", "skills"),
   join(home, ".codex", "skills"),
   join(configHome, "opencode", "skills"),
+  join(home, ".gemini", "config", "skills"),
+  ...agyRegisteredDirs,
   join(process.cwd(), ".agents", "skills"),
   join(process.cwd(), ".claude", "skills"),
-];
+])];
 const skills = {};
 for (const name of ["herdrfy", "herdr", "herdr-core"]) {
   skills[name] = skillDirs.filter((dir) => existsSync(join(dir, name, "SKILL.md")));
 }
+const agyHasHerdrfy = agySkillDirs.some((dir) => existsSync(join(dir, "herdrfy", "SKILL.md")));
 
 const templateDir = join(configHome, "herdr-core", "templates");
 const templates = list(templateDir).filter((n) => n.endsWith(".md")).map((n) => n.slice(0, -3));
@@ -140,7 +191,16 @@ const templates = list(templateDir).filter((n) => n.endsWith(".md")).map((n) => 
 const agents = {
   claude: binary("claude"),
   codex: binary("codex"),
+  agy: binary("agy"),
   opencode: binary("opencode"),
+};
+
+/** Maps agent binary names to the target name used by `herdr integration`. */
+const integrationTarget = {
+  claude: "claude",
+  codex: "codex",
+  agy: "antigravity-cli",
+  opencode: "opencode",
 };
 
 /** Builds `{ file, exists }` for a configuration file. */
@@ -148,10 +208,16 @@ function configFile(file) {
   return { file, exists: existsSync(file) };
 }
 
+const geminiDir = join(home, ".gemini");
+const geminiFile = join(geminiDir, "GEMINI.md");
+const geminiExists = existsSync(geminiFile);
+const geminiBlock = hasHerdrfyBlock(geminiFile);
+
 const config = {
   tui: configFile(join(configHome, "herdr", "config.toml")),
   core: configFile(join(configHome, "herdr-core", "config.toml")),
   desktop: configFile(join(process.env.HERDR_APP_HOME || join(configHome, "herdr-app"), "AGENTS.md")),
+  agy: { file: geminiFile, exists: geminiExists, block: geminiBlock },
 };
 
 const environment = {
@@ -171,18 +237,27 @@ const installer = INSTALLERS[process.platform] ?? INSTALLERS.linux;
 if (!binaries.herdr.path && !binaries.hc.path) pending.push(`No Herdr installed. TUI: ${installer.tui}. Desktop: ${installer.desktop}.`);
 if (binaries.herdr.path && skills.herdr.length === 0) pending.push("Skill herdr missing: npx skills add herdrdev/herdr --skill herdr -g");
 if (binaries.hc.path && skills["herdr-core"].length === 0) pending.push("Skill herdr-core missing: npx skills add herdrdev/herdr-core --skill herdr-core -g");
+if (agents.agy.path && !agyHasHerdrfy) {
+  pending.push("Skill herdrfy missing for agy: npx skills add promovaweb/herdrfy --skill herdrfy -g -a antigravity-cli -y");
+}
 if (binaries.herdr.path) {
   for (const agent of Object.keys(agents)) {
     if (!agents[agent].path) continue;
-    if (integrations[agent] === "not installed") pending.push(`TUI integration missing for ${agent}: herdr integration install ${agent}`);
-    if (integrations[agent] === "outdated") pending.push(`TUI integration outdated for ${agent}: herdr integration install ${agent}`);
+    const target = integrationTarget[agent] ?? agent;
+    if (integrations[target] === "not installed") pending.push(`TUI integration missing for ${agent}: herdr integration install ${target}`);
+    if (integrations[target] === "outdated") pending.push(`TUI integration outdated for ${agent}: herdr integration install ${target}`);
   }
 }
 if (binaries.hc.path) {
-  for (const name of ["claude-yolo", "codex-yolo", "opencode-yolo"]) {
+  for (const name of ["claude-yolo", "codex-yolo", "agy-yolo", "opencode-yolo"]) {
     const agent = name.split("-")[0];
     if (agents[agent].path && !templates.includes(name)) pending.push(`Template ${name} missing in ${templateDir}: copy it from assets/templates/${name}.md`);
   }
+}
+if ((agents.agy.path || existsSync(geminiDir)) && !geminiBlock) {
+  const instructionsPath = withTilde(join(here, "instructions.mjs"));
+  const fix = existsSync(geminiDir) ? `node ${instructionsPath} --global` : `node ${instructionsPath} --file ${withTilde(geminiFile)}`;
+  pending.push(`Herdrfy block missing in ${geminiFile}: ${fix}`);
 }
 for (const agent of Object.keys(agents)) {
   if (!agents[agent].path) pending.push(`Agent ${agent} is not on this machine's PATH.`);
@@ -202,14 +277,22 @@ if (json) {
   console.log("Environment of this process");
   for (const [name, value] of Object.entries(environment)) row(`  ${name}`, value ?? "empty");
   console.log("Coding agents");
-  for (const [name, b] of Object.entries(agents)) row(`  ${name}`, b.path ? `${b.version ?? "unknown version"}${integrations[name] ? `, TUI integration ${integrations[name]}` : ""}` : "missing");
+  for (const [name, b] of Object.entries(agents)) {
+    const target = integrationTarget[name] ?? name;
+    row(`  ${name}`, b.path ? `${b.version ?? "unknown version"}${integrations[target] ? `, TUI integration ${integrations[target]}` : ""}` : "missing");
+  }
   console.log("Skills");
   for (const [name, dirs] of Object.entries(skills)) row(`  ${name}`, dirs.length > 0 ? dirs.join(", ") : "missing");
   console.log("herdr-core templates");
   row("  folder", templateDir);
   row("  names", templates.length > 0 ? templates.join(", ") : "none");
   console.log("Configuration");
-  for (const [name, c] of Object.entries(config)) row(`  ${name}`, `${c.file}${c.exists ? "" : " (does not exist)"}`);
+  for (const [name, c] of Object.entries(config)) {
+    const detail = "block" in c
+      ? (!c.exists ? " (does not exist)" : c.block ? " (Herdrfy block present)" : " (missing Herdrfy block)")
+      : (c.exists ? "" : " (does not exist)");
+    row(`  ${name}`, `${c.file}${detail}`);
+  }
   console.log(pending.length > 0 ? "Pending" : "Pending: none");
   for (const p of pending) console.log(`  - ${p}`);
 }

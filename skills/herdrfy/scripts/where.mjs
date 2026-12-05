@@ -68,8 +68,9 @@
  *   agent       { name, source: "process" | "herdr" | "env" | null, pid,
  *               permissions }: the coding agent this script runs under, from
  *               the nearest known agent in the process tree, then the program
- *               Herdr reports, then CLAUDECODE=1; `permissions` tells whether
- *               its command line carries the flag that skips approvals
+ *               Herdr reports, then CLAUDECODE=1 or ANTIGRAVITY_AGENT;
+ *               `permissions` tells whether its command line carries the flag
+ *               that skips approvals
  *   preference  { open: "auto" | "pane" | "tab", file, exists, error? }: read
  *               from HERDRFY_CONFIG or $XDG_CONFIG_HOME/herdrfy/config.json
  *               (~/.config/herdrfy/config.json)
@@ -131,6 +132,7 @@ const TUI_VARIABLES = ["HERDR_ENV", "HERDR_SOCKET_PATH", "HERDR_PANE_ID", "HERDR
 const KNOWN_AGENTS = {
   claude: ["--dangerously-skip-permissions"],
   codex: ["--yolo", "--dangerously-bypass-approvals-and-sandbox"],
+  agy: ["--dangerously-skip-permissions"],
   opencode: ["--auto"],
   gemini: ["--yolo"],
   copilot: ["--allow-all"],
@@ -139,6 +141,11 @@ const KNOWN_AGENTS = {
   goose: [],
   omp: [],
   "cursor-agent": [],
+};
+
+/** Program names reported by Herdr that map to a different binary name here. */
+const AGENT_ALIASES = {
+  antigravity: "agy",
 };
 
 /** Smallest pane that keeps an agent readable, in columns and rows. */
@@ -423,7 +430,7 @@ function agentOfProcess(proc) {
 /**
  * Finds the coding agent this script runs under: the nearest ancestor that is
  * a known agent, stopping at the Herdr host. Falls back to what Herdr reports
- * for the terminal or pane, then to `CLAUDECODE=1`, which Claude Code sets.
+ * for the terminal or pane, then to `CLAUDECODE=1` or `ANTIGRAVITY_AGENT`.
  * `permissions` tells whether the agent's command line carries the flag that
  * skips approvals (null when the command line is unknown).
  */
@@ -443,14 +450,16 @@ function detectAgent(reported) {
   const fromHerdr = normalizeAgent(reported);
   if (fromHerdr) return { name: fromHerdr, source: "herdr", pid: null, permissions: null };
   if (process.env.CLAUDECODE === "1") return { name: "claude", source: "env", pid: null, permissions: null };
+  if (process.env.ANTIGRAVITY_AGENT) return { name: "agy", source: "env", pid: null, permissions: null };
   return { name: null, source: null, pid: null, permissions: null };
 }
 
-/** Maps the program names Herdr reports ("claude-code") to the agent names used here. */
+/** Maps the program names Herdr reports ("claude-code", "antigravity") to the agent names used here. */
 function normalizeAgent(program) {
   if (!program) return null;
   const name = String(program).toLowerCase().replace(/-code$/u, "").replace(/-cli$/u, "");
-  return KNOWN_AGENTS[name] ? name : null;
+  const mapped = AGENT_ALIASES[name] ?? name;
+  return KNOWN_AGENTS[mapped] ? mapped : null;
 }
 
 /** Tells which Herdr binaries are on PATH. */

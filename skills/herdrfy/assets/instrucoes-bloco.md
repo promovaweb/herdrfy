@@ -41,6 +41,7 @@ antes de controlar terminais, painéis, abas, espaços ou outros agentes.
    | --- | --- | --- |
    | Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions` | `--permission-mode=auto --dangerously-skip-permissions` |
    | Codex | `codex --yolo --no-daemon` | `--yolo --no-daemon` |
+   | Antigravity CLI | `agy --dangerously-skip-permissions` | `--dangerously-skip-permissions` |
    | OpenCode | `opencode --auto` | `--auto` |
 
    Para outro agente, leia o `--help` dele e use a flag que libera as

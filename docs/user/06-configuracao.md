@@ -11,6 +11,7 @@ As integrações contam ao Herdr TUI o estado e a sessão de cada agente:
 herdr integration status
 herdr integration install claude
 herdr integration install codex
+herdr integration install antigravity-cli
 herdr integration install opencode
 ```
 
@@ -19,8 +20,8 @@ Reinicie os agentes que já estavam abertos para carregar a integração.
 ## Templates do herdr-core
 
 Um template guarda o comando de um agente e as instruções de abertura. O
-Herdrfy traz três, com as permissões liberadas: `claude-yolo`, `codex-yolo`
-e `opencode-yolo`. Depois de copiados para `~/.config/herdr-core/templates/`,
+Herdrfy traz quatro, com as permissões liberadas: `claude-yolo`, `codex-yolo`,
+`agy-yolo` e `opencode-yolo`. Depois de copiados para `~/.config/herdr-core/templates/`,
 iniciar um agente fica assim:
 
 ```bash
@@ -59,8 +60,10 @@ O bloco entra no `AGENTS.md` e no `CLAUDE.md`, entre dois marcadores:
 ```
 
 Rodar de novo atualiza só o que está entre eles e preserva o que você
-escreveu fora dos marcadores. Para valer em todos os projetos, use
-`--global`. Para tirar, use `--remove`.
+escreveu fora dos marcadores. Para valer em todos os projetos, use `--global`
+(atualiza `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`,
+`~/.config/opencode/AGENTS.md` e `~/.gemini/GEMINI.md`, nas pastas que
+existirem). Para tirar, use `--remove`.
 
 Rode o comando de novo depois de atualizar a skill: `--check` responde
 `outdated` nos arquivos que ficaram com o bloco antigo. Blocos gravados antes

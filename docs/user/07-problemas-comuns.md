@@ -32,10 +32,10 @@ demais: avise, para o agente interromper a segunda execução.
 
 ## O agente parou numa pergunta de confiança da pasta
 
-Na primeira vez numa pasta, Claude Code e Codex perguntam se você confia
-nela. Quando a pasta é a da sua tarefa, o Herdrfy aceita e segue. Para outra
-pasta, ele mostra a pergunta e espera a sua resposta. O OpenCode não mostra
-esse diálogo.
+Na primeira vez numa pasta, Claude Code, Codex e Antigravity CLI (`agy`)
+perguntam se você confia nela. Quando a pasta é a da sua tarefa, o Herdrfy
+aceita e segue. Para outra pasta, ele mostra a pergunta e espera a sua
+resposta. O OpenCode não mostra esse diálogo.
 
 ## O agente está em `blocked`
 

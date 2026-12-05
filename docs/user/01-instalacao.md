@@ -11,7 +11,7 @@ projeto atual. O instalador pergunta para quais agentes instalar. Você pode
 responder no próprio comando com a lista de agentes em `-a`:
 
 ```bash
-npx skills add promovaweb/herdrfy --skill herdrfy -g -a claude-code -a codex -a opencode -y
+npx skills add promovaweb/herdrfy --skill herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode -y
 ```
 
 Não use `-y` sem `-a`: o instalador cria a skill na pasta de todos os
@@ -28,8 +28,9 @@ projetos que já têm o bloco do Herdrfy (ver
 
 O instalador guarda a skill em `~/.agents/skills/herdrfy` (com `-g`) ou em
 `.agents/skills/herdrfy` dentro do projeto. Depois cria um link em cada pasta de
-agente, como `~/.claude/skills/herdrfy`. Os comandos deste guia usam o
-caminho da instalação global.
+agente, como `~/.claude/skills/herdrfy` e `~/.gemini/config/skills/herdrfy`
+(para o `agy`, que também lê pastas registradas em `~/.gemini/config/skills.json`).
+Os comandos deste guia usam o caminho da instalação global.
 
 ## Instalar o Herdr
 
@@ -73,7 +74,7 @@ pendências (`Pending`), cada uma com o comando que a resolve.
 
 ## Templates do herdr-core
 
-No Herdr Desktop, você pode copiar os três templates da skill, que guardam o
+No Herdr Desktop, você pode copiar os quatro templates da skill, que guardam o
 comando completo de cada agente:
 
 ```bash

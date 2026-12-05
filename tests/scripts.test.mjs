@@ -8,13 +8,15 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const scripts = resolve(dirname(fileURLToPath(import.meta.url)), "..", "skills", "herdrfy", "scripts");
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const scripts = join(repoRoot, "skills", "herdrfy", "scripts");
+const validate = join(repoRoot, "scripts", "validate.mjs");
 const instructions = join(scripts, "instructions.mjs");
 const where = join(scripts, "where.mjs");
 const doctor = join(scripts, "doctor.mjs");
@@ -29,11 +31,18 @@ function run(script, args, env = process.env) {
 /** Empty process table, so the real one of this machine does not interfere. */
 const emptyProc = mkdtempSync(join(tmpdir(), "herdrfy-proc-empty-"));
 
-/** Returns a copy of the environment without any Herdr variable. */
+/** Returns a copy of the environment without any Herdr or agent variable. */
 function cleanEnv(extra = {}) {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
-    if (key.startsWith("HC_") || key.startsWith("HERDR_") || key.startsWith("HERDRFY_") || key === "TERM_PROGRAM") delete env[key];
+    if (
+      key.startsWith("HC_")
+      || key.startsWith("HERDR_")
+      || key.startsWith("HERDRFY_")
+      || key.startsWith("ANTIGRAVITY_")
+      || key === "CLAUDECODE"
+      || key === "TERM_PROGRAM"
+    ) delete env[key];
   }
   return { ...env, HERDRFY_PROC_ROOT: emptyProc, HERDRFY_CONFIG: join(emptyProc, "no-config.json"), ...extra };
 }
@@ -78,6 +87,7 @@ test("instructions: creates AGENTS.md and CLAUDE.md in an empty project", () => 
   assert.match(agents, /<!-- herdrfy:end -->/u);
   assert.match(agents, /claude --permission-mode=auto --dangerously-skip-permissions/u);
   assert.match(agents, /codex --yolo --no-daemon/u);
+  assert.match(agents, /agy --dangerously-skip-permissions/u);
   assert.match(agents, /opencode --auto/u);
   assert.match(agents, /where\.mjs/u);
   assert.doesNotMatch(agents, /\{\{WHERE\}\}/u);
@@ -577,4 +587,149 @@ test("TUI tree stays available when shell PID contradicts a live environment pan
   const data = JSON.parse(run(where, ["--json", "--tree"], env).out);
   assert.equal(data.found, false);
   assert.deepEqual(data.tree.spaces[0].tabs[0].panes, [{ id: "w1:p3", terminal: "term" }]);
+});
+
+test("where: detects agy from process tree, Herdr program name and environment", { skip: !unix }, () => {
+  const bin = fakeCli("hc", { "get t1": { address: "t1", cwd: "/work", labels: {}, state: "live", status: { app: "antigravity", state: "working" } } });
+  const proc = fakeProc({
+    920: ["bash", 921],
+    921: ["agy", 922, ["/home/user/.local/bin/agy", "--dangerously-skip-permissions", "-i", "task"]],
+    922: ["herdr-core", 1],
+  });
+  const env = cleanEnv({ PATH: `${bin}:/usr/bin:/bin`, HC_TERMINAL_ID: "t1", HERDRFY_PROC_ROOT: proc, HERDRFY_PID: "920" });
+  const data = JSON.parse(run(where, ["--json"], env).out);
+  assert.deepEqual(data.agent, { name: "agy", source: "process", pid: 921, permissions: true });
+  assert.match(run(where, [], env).out, /^Agent: +agy \(from process, permissions skipped\)/mu);
+
+  const noFlag = fakeProc({ 930: ["bash", 931], 931: ["agy", 932, ["agy"]], 932: ["herdr-core", 1] });
+  const plain = JSON.parse(run(where, ["--json"], { ...env, HERDRFY_PROC_ROOT: noFlag, HERDRFY_PID: "930" }).out);
+  assert.deepEqual([plain.agent.name, plain.agent.permissions], ["agy", false]);
+
+  // Without the process tree, Herdr's reported "antigravity" maps to "agy".
+  const reported = JSON.parse(run(where, ["--json"], cleanEnv({ PATH: `${bin}:/usr/bin:/bin`, HC_TERMINAL_ID: "t1" })).out);
+  assert.deepEqual([reported.agent.name, reported.agent.source], ["agy", "herdr"]);
+
+  // Outside Herdr without process tree, ANTIGRAVITY_AGENT identifies agy.
+  const fromEnv = JSON.parse(run(where, ["--json"], cleanEnv({ PATH: `${bin}:/usr/bin:/bin`, ANTIGRAVITY_AGENT: "1" })).out);
+  assert.deepEqual([fromEnv.agent.name, fromEnv.agent.source], ["agy", "env"]);
+});
+
+test("doctor: checks agy binary, template, skill and ~/.gemini/GEMINI.md block", { skip: !unix }, () => {
+  const fakeHome = mkdtempSync(join(tmpdir(), "herdrfy-home-"));
+  const xdgConfig = join(fakeHome, ".config");
+  const binDir = mkdtempSync(join(tmpdir(), "herdrfy-doctor-bin-"));
+  mkdirSync(join(fakeHome, ".gemini"), { recursive: true });
+  mkdirSync(xdgConfig, { recursive: true });
+
+  const makeBin = (name, script) => {
+    const file = join(binDir, name);
+    writeFileSync(file, `#!/bin/sh\n${script}\n`);
+    chmodSync(file, 0o755);
+  };
+  makeBin("agy", 'echo "1.5.25"');
+  makeBin("hc", 'if [ "$1" = "--version" ]; then echo "hc 0.1.23"; elif [ "$1" = "server" ]; then echo \'{"pid":123,"live":1}\'; fi');
+  makeBin("herdr", 'if [ "$1" = "--version" ]; then echo "herdr 0.9.5"; elif [ "$1" = "status" ]; then echo "status: running"; elif [ "$1" = "integration" ]; then echo "antigravity-cli: not installed (/tmp/hook)"; fi');
+
+  const env = cleanEnv({ HOME: fakeHome, XDG_CONFIG_HOME: xdgConfig, PATH: `${binDir}:/usr/bin:/bin` });
+  const before = JSON.parse(run(doctor, ["--json"], env).out);
+  assert.equal(before.agents.agy.version, "1.5.25");
+  assert.equal(before.config.agy.file, join(fakeHome, ".gemini", "GEMINI.md"));
+  assert.equal(before.config.agy.exists, false);
+  assert.equal(before.config.agy.block, false);
+  assert.ok(before.pending.some((p) => p.includes("Skill herdrfy missing for agy:") && p.includes("-a antigravity-cli")));
+  assert.ok(before.pending.some((p) => p.includes("TUI integration missing for agy: herdr integration install antigravity-cli")));
+  assert.ok(before.pending.some((p) => p.includes("Template agy-yolo missing") && p.includes("assets/templates/agy-yolo.md")));
+  assert.ok(before.pending.some((p) => p.includes("Herdrfy block missing in") && p.includes("GEMINI.md") && p.includes("--global")));
+
+  // Fulfill agy skill, template and GEMINI.md block.
+  mkdirSync(join(fakeHome, ".gemini", "config", "skills", "herdrfy"), { recursive: true });
+  writeFileSync(join(fakeHome, ".gemini", "config", "skills", "herdrfy", "SKILL.md"), "---\nname: herdrfy\n---\n");
+  mkdirSync(join(xdgConfig, "herdr-core", "templates"), { recursive: true });
+  writeFileSync(join(xdgConfig, "herdr-core", "templates", "agy-yolo.md"), "---\ncommand: agy --dangerously-skip-permissions\n---\n");
+  writeFileSync(join(fakeHome, ".gemini", "GEMINI.md"), "<!-- herdrfy:start -->\nblock\n<!-- herdrfy:end -->\n");
+
+  const after = JSON.parse(run(doctor, ["--json"], env).out);
+  assert.ok(after.skills.herdrfy.includes(join(fakeHome, ".gemini", "config", "skills")));
+  assert.ok(after.templates.names.includes("agy-yolo"));
+  assert.equal(after.config.agy.exists, true);
+  assert.equal(after.config.agy.block, true);
+  assert.equal(after.pending.some((p) => p.includes("Skill herdrfy missing for agy")), false);
+  assert.equal(after.pending.some((p) => p.includes("Template agy-yolo missing")), false);
+  assert.equal(after.pending.some((p) => p.includes("GEMINI.md")), false);
+});
+
+test("instructions: --global writes to ~/.gemini/GEMINI.md only when ~/.gemini exists", () => {
+  const fakeHome = mkdtempSync(join(tmpdir(), "herdrfy-home-"));
+  const geminiFile = join(fakeHome, ".gemini", "GEMINI.md");
+  const env = cleanEnv({ HOME: fakeHome });
+
+  const absent = run(instructions, ["--global", "--json"], env);
+  assert.equal(absent.code, 0);
+  const absentEntry = JSON.parse(absent.out).files.find((f) => f.file === geminiFile);
+  assert.equal(absentEntry.state, "agent not installed");
+  assert.equal(existsSync(geminiFile), false);
+
+  mkdirSync(join(fakeHome, ".gemini"), { recursive: true });
+  const checkBefore = run(instructions, ["--global", "--check", "--json"], env);
+  assert.equal(checkBefore.code, 1);
+  assert.equal(JSON.parse(checkBefore.out).files.find((f) => f.file === geminiFile).state, "no block");
+
+  const written = run(instructions, ["--global", "--json"], env);
+  assert.equal(written.code, 0);
+  assert.equal(JSON.parse(written.out).files.find((f) => f.file === geminiFile).state, "created");
+  const content = readFileSync(geminiFile, "utf8");
+  assert.match(content, /<!-- herdrfy:start -->/u);
+  assert.match(content, /<!-- herdrfy:end -->/u);
+  assert.match(content, /agy --dangerously-skip-permissions/u);
+
+  const checkAfter = run(instructions, ["--global", "--check", "--json"], env);
+  assert.equal(checkAfter.code, 0);
+  assert.equal(JSON.parse(checkAfter.out).files.find((f) => f.file === geminiFile).state, "current");
+
+  const removed = run(instructions, ["--global", "--remove", "--json"], env);
+  assert.equal(removed.code, 0);
+  assert.equal(JSON.parse(removed.out).files.find((f) => f.file === geminiFile).state, "removed");
+});
+
+test("validate: enforces the 24,000-byte limit on instruction files", () => {
+  const instructionFiles = [
+    join(repoRoot, "AGENTS.md"),
+    join(repoRoot, "CLAUDE.md"),
+    join(repoRoot, "skills", "herdrfy", "SKILL.md"),
+    join(repoRoot, "skills", "herdrfy", "assets", "instrucoes-bloco.md"),
+    ...readdirSync(join(repoRoot, "skills", "herdrfy", "references"))
+      .filter((n) => n.endsWith(".md"))
+      .map((n) => join(repoRoot, "skills", "herdrfy", "references", n)),
+  ];
+  for (const file of instructionFiles) {
+    assert.ok(readFileSync(file).length <= 24000, `${file} exceeds 24,000 bytes`);
+  }
+
+  // Build a minimal fixture where AGENTS.md exceeds 24,000 bytes and confirm validate.mjs fails.
+  const fakeRoot = mkdtempSync(join(tmpdir(), "herdrfy-validate-"));
+  const skillDir = join(fakeRoot, "skills", "herdrfy");
+  mkdirSync(join(skillDir, "references"), { recursive: true });
+  mkdirSync(join(skillDir, "assets", "templates"), { recursive: true });
+  mkdirSync(join(skillDir, "scripts"), { recursive: true });
+  mkdirSync(join(fakeRoot, "scripts"), { recursive: true });
+  writeFileSync(join(fakeRoot, "package.json"), JSON.stringify({ version: "0.7.0" }));
+  writeFileSync(join(fakeRoot, "CHANGELOG.md"), "# Changelog\n\n## [0.7.0] (2026-12-05)\n");
+  writeFileSync(join(fakeRoot, "AGENTS.md"), "a".repeat(24001));
+  writeFileSync(join(skillDir, "SKILL.md"), "---\nname: herdrfy\ndescription: ok\n---\n");
+  const allCmds = [
+    "claude --permission-mode=auto --dangerously-skip-permissions",
+    "codex --yolo --no-daemon",
+    "agy --dangerously-skip-permissions",
+    "opencode --auto",
+  ];
+  for (const rel of ["references/agentes.md", "references/configuracao.md", "assets/instrucoes-bloco.md"]) {
+    writeFileSync(join(skillDir, rel), allCmds.join("\n"));
+  }
+  for (const [agent, cmd] of [["claude", allCmds[0]], ["codex", allCmds[1]], ["agy", allCmds[2]], ["opencode", allCmds[3]]]) {
+    writeFileSync(join(skillDir, "assets", "templates", `${agent}-yolo.md`), `---\ncommand: ${cmd}\n---\n`);
+  }
+
+  const res = run(validate, [], cleanEnv({ HERDRFY_VALIDATE_ROOT: fakeRoot }));
+  assert.equal(res.code, 1);
+  assert.match(res.err, /AGENTS\.md: instruction file is 24001 bytes \(limit 24000\)/u);
 });

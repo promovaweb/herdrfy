@@ -11,12 +11,27 @@ máquina e fica registrado no `argv` do terminal, onde dá para conferir.
 | --- | --- | --- |
 | Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions` | último argumento: `claude ... "tarefa"` |
 | Codex | `codex --yolo --no-daemon` | último argumento: `codex ... "tarefa"` |
+| Antigravity CLI | `agy --dangerously-skip-permissions` | opção interativa: `agy --dangerously-skip-permissions -i "tarefa"` |
 | OpenCode | `opencode --auto` | opção própria: `opencode --auto --prompt "tarefa"` |
 
 Use `--no-daemon` também no TUI. Assim os comandos do Codex continuam na
 árvore de processos do terminal que o iniciou, e o Herdrfy consegue conferir
 o PID do shell. Com o daemon compartilhado, várias janelas podem executar
 comandos pelo mesmo processo.
+
+No Antigravity CLI (`agy`), passe a primeira tarefa com `-i`
+(`--prompt-interactive`) para manter a sessão interativa. Não use `-p` nem
+`--print`, que rodam uma resposta única e encerram o processo. Outras opções
+conferidas em `agy --help`: `--model`, `--effort`, `--mode` (`accept-edits`,
+`auto`, `plan`), `--add-dir` e `-c`/`--continue`; subcomandos `agy models`,
+`agy mcp` e `agy agents`. Inicie o `agy` na raiz do repositório para carregar
+o `AGENTS.md` do projeto e `.agents/skills/`. Ele lê as regras globais em
+`~/.gemini/GEMINI.md`, as skills globais em `~/.gemini/config/skills` ou
+registradas em `~/.gemini/config/skills.json`, e os MCPs em
+`~/.gemini/config/mcp_config.json`. Cada arquivo de regras do `agy` é cortado
+em 24.000 bytes; quando ele listar uma skill só pelo nome por limite de
+contexto, leia `.agents/skills/<nome>/SKILL.md` ou
+`~/.agents/skills/<nome>/SKILL.md`.
 
 ### Outros agentes
 
@@ -49,6 +64,10 @@ hc run --bg --name <nome> --cwd <pasta> \
 hc run --bg --name <nome> --cwd <pasta> \
   --label herdr.space=<seu-espaço> --label herdr.tab=<sua-aba> \
   codex --yolo --no-daemon "<tarefa>"
+
+hc run --bg --name <nome> --cwd <pasta> \
+  --label herdr.space=<seu-espaço> --label herdr.tab=<sua-aba> \
+  agy --dangerously-skip-permissions -i "<tarefa>"
 
 hc run --bg --name <nome> --cwd <pasta> \
   --label herdr.space=<seu-espaço> --label herdr.tab=<sua-aba> \
@@ -102,6 +121,7 @@ herdr-app do tab.new --name "revisão" --focus false \
 herdr agent start <nome> --kind claude --pane <painel> -- \
   --permission-mode=auto --dangerously-skip-permissions
 herdr agent start <nome> --kind codex --pane <painel> -- --yolo --no-daemon
+herdr agent start <nome> --kind agy --pane <painel> -- --dangerously-skip-permissions
 herdr agent start <nome> --kind opencode --pane <painel> -- --auto
 ```
 
@@ -114,9 +134,9 @@ herdr agent start <nome> --kind opencode --pane <painel> -- --auto
 
 ## Diálogo de confiança da pasta
 
-Numa pasta que o agente nunca abriu, Claude Code e Codex podem parar numa
-pergunta de confiança antes de qualquer tarefa, mesmo com as flags de
-permissão. Numa pasta já aceita antes, eles sobem direto. O
+Numa pasta que o agente nunca abriu, Claude Code, Codex e Antigravity CLI
+(`agy`) podem parar numa pergunta de confiança antes de qualquer tarefa, mesmo
+com as flags de permissão. Numa pasta já aceita antes, eles sobem direto. O
 herdr-core não recebe status nesse momento: `hc get <t>` mostra `status`
 vazio e `hc wait <t>` volta por tempo esgotado.
 
@@ -124,6 +144,7 @@ vazio e `hc wait <t>` volta por tempo esgotado.
 | --- | --- | --- |
 | Claude Code | "Is this a project you created or one you trust?", com "No, exit" marcado | `down` e `enter` |
 | Codex | "Trust this folder?", com "Trust and continue" marcado | `enter` |
+| Antigravity CLI | pergunta de confiança da pasta na primeira abertura | leia a tela e envie `enter` na opção de confiar (ou `down` e `enter` conforme a linha marcada) |
 | OpenCode | não mostra esse diálogo | nada a responder |
 
 ```bash
@@ -158,8 +179,9 @@ o `command` do template pelo `sh`.
 
 A tela ajuda como segunda conferência, em painel largo: o Claude Code mostra
 "bypass permissions on", o Codex mostra "permissions: YOLO mode" e o
-OpenCode mostra "auto" ao lado do modo. Em painel estreito esses textos
-podem ficar cortados; vale o `argv`.
+OpenCode mostra "auto" ao lado do modo. No Antigravity CLI, o `hc get` mostra
+`status.app: "antigravity"` e o `argv` traz `agy --dangerously-skip-permissions`.
+Em painel estreito esses textos podem ficar cortados; vale o `argv`.
 
 ## O que as flags mudam
 

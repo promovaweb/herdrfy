@@ -1,4 +1,4 @@
-# Instruções no AGENTS.md e no CLAUDE.md
+# Instruções no AGENTS.md, no CLAUDE.md e no GEMINI.md
 
 Agentes novos não carregam esta skill sozinhos. O bloco de instruções faz
 com que qualquer agente aberto no projeto, por você ou pela pessoa, saiba
@@ -35,7 +35,12 @@ Com `--global`, nas pastas de agente que já existem na máquina:
 | --- | --- |
 | Claude Code | `~/.claude/CLAUDE.md` |
 | Codex | `~/.codex/AGENTS.md` |
+| Antigravity CLI | `~/.gemini/GEMINI.md` |
 | OpenCode | `~/.config/opencode/AGENTS.md` |
+
+No Antigravity CLI (`agy`), cada arquivo de regras (`AGENTS.md` do projeto e
+`~/.gemini/GEMINI.md`) é cortado em 24.000 bytes. Mantenha esses arquivos
+abaixo desse limite para evitar perda de regras.
 
 O bloco fica entre dois marcadores:
 
@@ -102,7 +107,7 @@ O script escreve um estado por arquivo, em inglês (campo `state` no JSON;
    pessoa informar, e pergunta só quando a detecção falhar ou contrariar o
    pedido.
 3. Painel novo na aba de quem pediu.
-4. Tabela dos comandos completos de Claude Code, Codex e OpenCode com as
-   flags de permissão.
+4. Tabela dos comandos completos de Claude Code, Codex, Antigravity CLI e
+   OpenCode com as flags de permissão.
 5. Ler a tela antes de reenviar, responder ou resumir.
 6. Encerrar só o que abriu; nunca parar servidor ou core.

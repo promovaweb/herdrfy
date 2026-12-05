@@ -17,6 +17,9 @@
  *   6. The scripts pass `node --check`.
  *   7. No Markdown outside the changelog still names a script, flag or marker
  *      from before 0.2.0.
+ *   8. No instruction file (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`, references
+ *      and instruction block) exceeds 24,000 bytes (Antigravity CLI's rule
+ *      cutoff).
  *
  * Usage: `npm run validate`. Exits 1 and lists the problems on failure.
  * Requirements: Node.js 18 or newer, no external packages.
@@ -26,7 +29,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = process.env.HERDRFY_VALIDATE_ROOT ? resolve(process.env.HERDRFY_VALIDATE_ROOT) : resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const MAX_INSTRUCTION_BYTES = 24000;
 const problems = [];
 const fail = (file, message) => problems.push(`${relative(root, file) || "."}: ${message}`);
 
@@ -104,6 +108,7 @@ for (const file of list(skillsDir, (n) => n.endsWith(".md"))) {
 const commands = {
   claude: "claude --permission-mode=auto --dangerously-skip-permissions",
   codex: "codex --yolo --no-daemon",
+  agy: "agy --dangerously-skip-permissions",
   opencode: "opencode --auto",
 };
 const skill = join(skillsDir, "herdrfy");
@@ -143,6 +148,24 @@ for (const file of markdowns) {
     const match = retired.exec(line);
     if (match) fail(file, `line ${i + 1}: retired name (${match[0]})`);
   });
+}
+
+// 8. Instruction file size limit (24,000 bytes, matching Antigravity CLI's rule cutoff).
+const instructionFiles = [
+  join(root, "AGENTS.md"),
+  join(root, "CLAUDE.md"),
+  ...skills.flatMap((name) => [
+    join(skillsDir, name, "SKILL.md"),
+    ...list(join(skillsDir, name, "references"), (n) => n.endsWith(".md")),
+    join(skillsDir, name, "assets", "instrucoes-bloco.md"),
+  ]),
+];
+for (const file of instructionFiles) {
+  if (!existsSync(file)) continue;
+  const bytes = readFileSync(file).length;
+  if (bytes > MAX_INSTRUCTION_BYTES) {
+    fail(file, `instruction file is ${bytes} bytes (limit ${MAX_INSTRUCTION_BYTES})`);
+  }
 }
 
 if (problems.length > 0) {

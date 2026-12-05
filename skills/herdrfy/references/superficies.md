@@ -229,8 +229,9 @@ usa para encaixar painéis. Não invente os rótulos a partir do texto de
   (`tui`, `desktop`, `core`). Mostre à pessoa e rode só com o aceite dela.
 - `agent` é o agente que roda o localizador: o agente conhecido mais
   próximo na árvore de processos (`source: "process"`), o programa que o
-  Herdr informa para o terminal ou o painel (`"herdr"`) ou
-  `CLAUDECODE=1` (`"env"`). `permissions: true` confirma a flag que
+  Herdr informa para o terminal ou o painel (`"herdr"`, mapeando
+  `antigravity` para `agy`) ou as variáveis `CLAUDECODE=1` e
+  `ANTIGRAVITY_AGENT` (`"env"`). `permissions: true` confirma a flag que
   dispensa aprovações na linha de comando dele; `false` mostra que ele
   subiu sem a flag, e vale avisar a pessoa; `null`, que não deu para
   conferir.

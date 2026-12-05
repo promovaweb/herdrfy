@@ -2,9 +2,10 @@
 /**
  * File: skills/herdrfy/scripts/instructions.mjs
  * Description: Writes, checks or removes the Herdrfy instruction block in the
- * `AGENTS.md` and `CLAUDE.md` files, so every agent opened in the project (or
- * on the machine) knows how to locate itself in Herdr, start agents with the
- * permission flags and open panes in the tab of whoever asked.
+ * `AGENTS.md`, `CLAUDE.md` and `~/.gemini/GEMINI.md` files, so every agent
+ * opened in the project (or on the machine) knows how to locate itself in
+ * Herdr, start agents with the permission flags and open panes in the tab of
+ * whoever asked.
  *
  * Usage:
  *   node instructions.mjs                   project in the current folder
@@ -21,8 +22,9 @@
  * exist, it is created as a link to `AGENTS.md`; if the system refuses the
  * link, it is created as a file with the same block.
  *
- * Global: `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and
- * `~/.config/opencode/AGENTS.md`, only in agent folders that already exist.
+ * Global: `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`,
+ * `~/.config/opencode/AGENTS.md` and `~/.gemini/GEMINI.md`, only in agent
+ * folders that already exist.
  *
  * The block sits between the markers `<!-- herdrfy:start -->` and
  * `<!-- herdrfy:end -->`. Running again replaces what is between them and
@@ -62,10 +64,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 const USAGE = `Usage: node instructions.mjs [--project <dir> | --global | --file <path>] [--check | --remove] [--json]
 
-Writes, checks or removes the Herdrfy instruction block in AGENTS.md and CLAUDE.md.
+Writes, checks or removes the Herdrfy instruction block in AGENTS.md, CLAUDE.md and ~/.gemini/GEMINI.md.
 
   --project <dir>  project folder (default: the current folder)
-  --global         the agents' global files, in agent folders that exist
+  --global         the agents' global files (~/.claude, ~/.codex, ~/.config/opencode, ~/.gemini) when the folder exists
   --file <path>    one specific file; repeatable
   --check          only checks; exits 1 when a file lacks the current block
   --remove         takes the block out
@@ -231,6 +233,7 @@ function handleGlobal() {
     { dir: join(home, ".claude"), name: "CLAUDE.md" },
     { dir: join(home, ".codex"), name: "AGENTS.md" },
     { dir: join(home, ".config", "opencode"), name: "AGENTS.md" },
+    { dir: join(home, ".gemini"), name: "GEMINI.md" },
   ];
   return targets.map(({ dir, name }) => {
     const path = join(dir, name);

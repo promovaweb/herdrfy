@@ -9,6 +9,7 @@ as confirmações de permissão:
 | --- | --- |
 | Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions` |
 | Codex | `codex --yolo --no-daemon` |
+| Antigravity CLI | `agy --dangerously-skip-permissions` |
 | OpenCode | `opencode --auto` |
 
 O comando vai escrito por extenso, sem alias de shell, para funcionar em
@@ -26,10 +27,10 @@ tarefa que o seu agente escreve.
 
 ## Pasta nova
 
-Na primeira vez numa pasta, Claude Code e Codex perguntam se você confia
-nela, mesmo com as permissões liberadas. Quando a pasta é a da sua tarefa, o
-Herdrfy aceita e segue. Para outra pasta, ele mostra a pergunta e espera a
-sua resposta.
+Na primeira vez numa pasta, Claude Code, Codex e Antigravity CLI (`agy`)
+perguntam se você confia nela, mesmo com as permissões liberadas. Quando a
+pasta é a da sua tarefa, o Herdrfy aceita e segue. Para outra pasta, ele
+mostra a pergunta e espera a sua resposta.
 
 ## Acompanhar
 

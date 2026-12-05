@@ -113,6 +113,8 @@ Com `herdr-app` na máquina:
 herdr-app do tab.new --name "logs" --folder /caminho --focus false
 herdr-app do tab.new --name "revisão" --focus false \
   --argv '["codex","--yolo","--no-daemon"]' --task "<tarefa>"
+herdr-app do tab.new --name "implementação" --focus false \
+  --argv '["agy","--dangerously-skip-permissions"]' --task "<tarefa>"
 herdr-app do space.new --name api --folder /caminho/api --focus false
 herdr-app do space.new --name "api remota" --machine vps --folder /srv/api --focus false
 ```
@@ -162,6 +164,7 @@ ninguém pediu para ver:
 
 ```bash
 hc run --bg --name <nome> --cwd <pasta> codex --yolo --no-daemon "<tarefa>"
+hc run --bg --name <nome> --cwd <pasta> agy --dangerously-skip-permissions -i "<tarefa>"
 ```
 
 Quando a pessoa pedir para ver um auxiliar que já roda, na máquina da janela:

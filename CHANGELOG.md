@@ -3,6 +3,55 @@
 Todas as mudanças relevantes do Herdrfy são registradas neste arquivo. O
 projeto segue versionamento semântico.
 
+## [0.7.0](https://github.com/promovaweb/herdrfy/compare/v0.6.0...v0.7.0) (2026-12-05)
+
+Esta versão passa a tratar o Antigravity CLI (`agy`) como agente de primeira
+classe, no mesmo nível de Claude Code e Codex, e muda o texto do bloco de
+instruções. Quem já instalou precisa:
+
+1. Reinstalar a skill incluindo `-a antigravity-cli`:
+   `npx skills add promovaweb/herdrfy --skill herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode -y`.
+2. Rodar `node ~/.agents/skills/herdrfy/scripts/instructions.mjs` em cada
+   projeto com o bloco e `node ~/.agents/skills/herdrfy/scripts/instructions.mjs --global`
+   para atualizar os arquivos globais (incluindo `~/.gemini/GEMINI.md`).
+3. Copiar o template novo para o herdr-core (no Desktop):
+   `cp ~/.agents/skills/herdrfy/assets/templates/agy-yolo.md ~/.config/herdr-core/templates/`.
+
+### Novidades
+
+- Suporte de primeira classe ao Antigravity CLI (`agy --dangerously-skip-permissions`,
+  primeira tarefa interativa com `-i` no Desktop e `herdr agent start --kind agy`
+  no TUI).
+- Template `assets/templates/agy-yolo.md` com o comando completo do `agy`.
+- `where.mjs` detecta o processo `agy` com a flag `--dangerously-skip-permissions`,
+  mapeia o programa `antigravity` informado pelo Herdr para `agy` e reconhece
+  `ANTIGRAVITY_AGENT` no ambiente.
+- `doctor.mjs` confere o binário `agy`, a integração TUI `antigravity-cli`, o
+  template `agy-yolo`, a skill `herdrfy` instalada para o `agy`
+  (`~/.gemini/config/skills`, `~/.gemini/config/skills.json` ou `.agents/skills`)
+  e o bloco do Herdrfy em `~/.gemini/GEMINI.md`, com o comando para cada pendência.
+- `instructions.mjs --global` grava também em `~/.gemini/GEMINI.md` quando a
+  pasta `~/.gemini` existe.
+
+### Documentação
+
+- `SKILL.md`, referências (`agentes.md`, `configuracao.md`, `desktop.md`,
+  `tui.md`, `orquestracao.md`, `instrucoes.md`, `superficies.md`),
+  `assets/instrucoes-bloco.md`, `README.md`, guia em `docs/user/`,
+  `CONTRIBUTING.md`, `AGENTS.md` e `CLAUDE.md` atualizados com o `agy`, o
+  alvo `-a antigravity-cli` no `npx skills` e a integração `antigravity-cli`
+  no TUI.
+
+### Build
+
+- `scripts/validate.mjs` passa a conferir o comando completo do `agy` nos
+  mesmos arquivos que os outros agentes e valida que nenhum arquivo de
+  instrução (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`, referências e bloco)
+  ultrapassa 24.000 bytes.
+- Testes novos em `tests/scripts.test.mjs` cobrindo detecção do `agy` no
+  `where.mjs`, checagens do `agy` no `doctor.mjs`, gravação em
+  `~/.gemini/GEMINI.md` com `HOME` temporário e o limite de 24.000 bytes.
+
 ## [0.6.0](https://github.com/promovaweb/herdrfy/releases/tag/v0.6.0) (2026-11-29)
 
 - Acrescenta `--tree` ao localizador nas duas superfícies. No Desktop,
