@@ -10,7 +10,7 @@
 <h1 align="center">Herdrfy</h1>
 
 <p align="center">
-  Ensina o seu agente de código a orquestrar o Herdr e os outros agentes, no Herdr TUI e no Herdr Desktop.
+  Peça ao seu agente para chamar outros agentes. Ele abre, acompanha e traz o resultado para você.
 </p>
 
 <p align="center">Um projeto da <a href="https://promovaweb.com">Promovaweb</a></p>
@@ -37,172 +37,74 @@
 
 ## O que é
 
-O [Herdr](https://github.com/herdrdev/herdr) mantém terminais e agentes de código vivos e organizados. O Herdrfy é uma skill que ensina o seu agente a trabalhar dentro dele: saber onde está, abrir outro agente ao lado, passar uma tarefa, ler o resultado e encerrar o que abriu.
+Você está no Claude Code e quer que o Codex revise o que acabou de ser feito. Com o Herdrfy, basta pedir na conversa. O seu agente abre o Codex em outro terminal, passa a tarefa, espera terminar, confere o resultado e volta com um resumo.
 
-| Superfície | O que a pessoa vê | Comandos |
-| --- | --- | --- |
-| Herdr TUI | workspaces, abas e painéis dentro de um terminal | `herdr` |
-| Herdr Desktop | janela com espaços, abas e painéis; os terminais vivem no herdr-core | `hc` para terminais e agentes, `herdr-app` para a janela |
-
-Com a skill instalada, o agente:
-
-- descobre a superfície e a posição dele: terminal, espaço e aba no Desktop; workspace, aba e painel no TUI, com o tamanho do painel, os vizinhos e qual agente ele é;
-- abre o terminal novo onde a pessoa disser. Sem indicação, usa a mesma aba enquanto ela comporta mais um painel legível e passa para uma aba nova quando não comporta, ou segue a preferência gravada pela pessoa;
-- avisa quando o Herdr não está instalado e oferece os comandos oficiais de instalação para Linux, macOS ou Windows;
-- inicia Claude Code, Codex, Antigravity CLI (`agy`), OpenCode, Muse Code (`muse`) e outros agentes com as permissões liberadas, pelo comando completo, sem alias de shell;
-- envia tarefas, lê a tela dos agentes, espera o fim do trabalho e confere o resultado antes de resumir;
-- usa o herdr-core para comandos demorados, arquivos e terminais em outras máquinas;
-- configura o Herdr: binários, skills oficiais, integrações, templates e arquivos de configuração;
-- grava as regras no `AGENTS.md`, no `CLAUDE.md` e, com `--global`, no `~/.gemini/GEMINI.md`, para os próximos agentes seguirem o mesmo método.
+O Herdrfy é uma skill para quem usa o [Herdr](https://github.com/herdrdev/herdr), o programa que mantém vários terminais e agentes abertos lado a lado. Funciona no terminal e no Herdr Desktop, com Claude Code, Codex, Antigravity CLI, OpenCode e Muse Code.
 
 ## Instalação
 
+Você precisa do Herdr, de [herdr.dev](https://herdr.dev), e do Node.js 18 ou mais novo. Depois, rode:
+
 ```bash
 npx skills add promovaweb/herdrfy --skill herdrfy -g
 ```
 
-`-g` instala para todos os seus projetos. Sem `-g`, a skill entra só no projeto atual. O instalador pergunta para quais agentes instalar. Para responder no próprio comando, liste os agentes com `-a`:
-
-```bash
-npx skills add promovaweb/herdrfy --skill herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode -y
-```
-
-Não use `-y` sem `-a`: o instalador cria a skill na pasta de todos os agentes que ele conhece, mesmo os que você não tem.
-
-Requisitos: Node.js 18 ou mais novo, para os scripts da skill, além de ao menos um produto do Herdr instalado. A instalação do Herdr vem dos instaladores de [herdr.dev](https://herdr.dev). A skill orienta o passo a passo.
-
-### Atualizar e remover
-
-```bash
-# Atualizar: o mesmo comando da instalação
-npx skills add promovaweb/herdrfy --skill herdrfy -g
-
-# Depois de atualizar, em cada projeto que tem o bloco de instruções
-node ~/.agents/skills/herdrfy/scripts/instructions.mjs
-
-# Remover
-npx skills remove herdrfy -g
-```
-
-### Templates do herdr-core (opcional)
-
-Quem usa o Herdr Desktop pode copiar os cinco templates da skill, que guardam o comando completo de cada agente:
-
-```bash
-mkdir -p ~/.config/herdr-core/templates
-cp ~/.agents/skills/herdrfy/assets/templates/*.md ~/.config/herdr-core/templates/
-hc run --bg --name revisor claude-yolo "Revise só src/x.ts."
-```
+O instalador pergunta em quais agentes você quer a skill. Para atualizar, rode o mesmo comando.
 
 ## Primeiros passos
 
-Peça ao agente o que você quer. Ele detecta a superfície. Se você disser que está no TUI ou no Desktop, a sua frase vale mais que a detecção.
+1. Abra o Herdr e inicie o seu agente dentro dele.
+2. Peça para preparar o projeto:
 
-```text
-Use herdrfy para abrir um Codex ao lado e pedir uma revisão do diff atual.
-```
+   > Use o herdrfy para configurar este projeto.
 
-O agente começa pelo localizador. Quando o pedido for configurar a máquina, ele roda o diagnóstico antes:
+3. Faça o primeiro pedido:
 
-```bash
-node ~/.agents/skills/herdrfy/scripts/where.mjs
-node ~/.agents/skills/herdrfy/scripts/doctor.mjs
-```
+   > Abre um Codex e pede para ele revisar o que mudei hoje. Não deixa ele editar nada.
 
-O diagnóstico lista binários, servidores, integrações, skills, templates e agentes, com as pendências e o comando de cada uma. O localizador responde onde o agente roda:
+O outro agente aparece no seu Herdr e você acompanha o trabalho dele enquanto continua a conversa.
 
-```text
-Surface:   Herdr Desktop / herdr-core (use hc, not herdr)
-Window:    herdr-app not on this machine; tabs and panes go through hc labels
-Terminal:  t1s in promovaweb / docs
-Space:     sp8ecd504c8ef5fec59681282f5b26d8c8
-Tab:       tb7ec6e34ffe93cd49a498cc401f4596ab
-Folder:    /home/ana/projeto
-Program:   claude-code (working)
-Agent:     claude (from process, permissions skipped)
-Next:      a pane in this tab; this tab shows 1 terminal(s); the window places the new pane. The person's words win.
-```
+## O que pedir
 
-Sem o Herdr na máquina, a resposta diz `Not installed` e lista os comandos oficiais de instalação para o seu sistema.
-
-## Uso
-
-Peça em português, com o resultado que você espera:
-
-- "Use herdrfy para abrir um Codex ao lado e pedir uma revisão do diff atual."
-- "Estou no TUI. Use herdrfy para configurar o Herdr neste projeto e gravar as instruções no AGENTS.md."
-- "Use herdrfy para abrir três agentes, um por pasta de `packages/`. Depois me traga um resumo do que cada um encontrou."
-
-No fim, o agente relata o que abriu, o resultado de cada agente e o que ficou pendente:
-
-```text
-Superfície: Herdr Desktop, terminal t1s em promovaweb / docs.
-Aberto: revisor (t2a), painel na mesma aba, codex --yolo --no-daemon.
-Resultado: 2 achados em /tmp/revisao.md; li o arquivo e conferi o primeiro no diff.
-Encerrado: revisor. Nada ficou aberto.
-Pendente: nada.
-```
-
-### Scripts à mão
-
-Os scripts também rodam fora do agente. Eles só leem o Herdr e aceitam `--help`:
-
-```bash
-node ~/.agents/skills/herdrfy/scripts/where.mjs --surface desktop --tree
-node ~/.agents/skills/herdrfy/scripts/where.mjs --surface tui --tree --json
-node ~/.agents/skills/herdrfy/scripts/doctor.mjs --json
-node ~/.agents/skills/herdrfy/scripts/instructions.mjs --check
-```
-
-A árvore associa espaço, aba, painel e endereço de terminal pelos IDs.
-Com o daemon compartilhado do Codex, consulte a árvore da superfície mesmo
-com a origem desconhecida. Veja o [guia de localização](docs/user/03-localizacao.md).
-
-## Uso com agentes
-
-O agente lê [`skills/herdrfy/SKILL.md`](skills/herdrfy/SKILL.md) e as referências da pasta ao lado. O manual embutido em cada binário acompanha a versão instalada, então vale mais que a skill quando houver diferença de sintaxe: `herdr --skill`, `hc --skill` e `herdr-app --skill`.
-
-O Herdr distribui duas skills próprias: `herdr` (TUI) e `herdr-core` (Desktop e core). O Herdrfy não as substitui nem copia o texto delas. Ele reúne o método de trabalho da Promovaweb sobre as duas superfícies.
-
-Todo agente é iniciado pelo comando completo, com as permissões liberadas:
-
-| Agente | Comando |
+| Você quer | Diga ao agente |
 | --- | --- |
-| Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions` |
-| Codex | `codex --yolo --no-daemon` |
-| Antigravity CLI | `agy --dangerously-skip-permissions --no-server` |
-| OpenCode | `opencode --standalone --auto` |
-| Muse Code | `muse --yolo` |
+| Uma segunda opinião | "Pede para o Codex revisar esta mudança e me diz o que ele achou." |
+| Dividir um trabalho grande | "Abre um agente para cada pasta de `packages/` e me traz um resumo de cada um." |
+| Deixar algo demorado rodando | "Roda os testes em outro terminal e me avisa quando terminar." |
+| Saber como está | "Como está o agente que revisa o login?" |
+| Mudar o rumo | "Diz para ele olhar só a tela de cadastro." |
+| Arrumar a casa | "Fecha os agentes que você abriu." |
 
-Nesse modo o agente edita arquivos e roda comandos sem pedir confirmação. Use em máquinas e pastas onde isso é aceitável para você. A skill compensa com tarefas de escopo escrito e leva para você qualquer pergunta que o agente ainda fizer.
+Quanto mais claro o pedido, melhor o resultado. Diga o que o outro agente deve fazer, em quais arquivos e se ele pode editar.
 
-Para os próximos agentes seguirem o mesmo método, grave o bloco de instruções no projeto:
+### Um agente por vez ou vários juntos
 
-```bash
-cd /caminho/do/projeto
-node ~/.agents/skills/herdrfy/scripts/instructions.mjs --check
-node ~/.agents/skills/herdrfy/scripts/instructions.mjs
-```
+Antes de abrir o primeiro agente, ele pergunta como você prefere trabalhar:
 
-O bloco fica entre os marcadores `<!-- herdrfy:start -->` e `<!-- herdrfy:end -->` no `AGENTS.md` e no `CLAUDE.md`. Ele é trocado a cada execução sem tocar no resto do arquivo. Com `--global`, ele vai para os arquivos globais dos agentes (incluindo `~/.gemini/GEMINI.md` para o `agy`).
+- **Um por vez:** cada resultado é conferido antes de o próximo começar.
+- **Em paralelo:** vários trabalham ao mesmo tempo. Termina antes e usa mais memória e mais do seu plano.
 
-## Saída para scripts
+A resposta fica guardada. Para trocar, é só dizer: "a partir de agora, um agente por vez". Você também pode escolher se os agentes abrem ao lado ou em uma aba nova.
 
-Os três scripts aceitam `--json` e devolvem a resposta em inglês, como os binários do Herdr.
+## Antes de usar
 
-| Script | Código 0 | Código 1 | Código 2 |
-| --- | --- | --- | --- |
-| `where.mjs` | resposta obtida | não conseguiu ler o Herdr | argumento inválido |
-| `doctor.mjs` | conferência feita | não se aplica | argumento inválido |
-| `instructions.mjs` | bloco gravado ou atual | `--check` achou arquivo sem o bloco atual | argumento inválido |
+Os agentes abertos pelo Herdrfy **editam arquivos e rodam comandos sem pedir confirmação**. Use em pastas onde isso é aceitável e com o trabalho salvo no Git. Se um deles parar com uma pergunta, ela chega até você.
+
+O seu agente só encerra o que ele mesmo abriu. Os seus outros terminais continuam como estavam.
+
+## Se algo não funcionar
+
+Peça ao próprio agente:
+
+> Use o herdrfy para verificar a minha instalação e me diga o que falta.
+
+Os casos mais frequentes estão em [problemas comuns](docs/user/07-problemas-comuns.md).
 
 ## Documentação
 
-- Guia de uso no site: <https://promovaweb.com/docs/herdrfy/>.
-- Página da skill na Central de Skills: <https://promovaweb.com/skills/herdrfy/>.
-- Guia em Markdown: [`docs/user/`](docs/user/README.md), com a visão geral, a instalação, as superfícies, a localização, os agentes, os painéis, a configuração e os problemas comuns.
-- Manual embutido: `node ~/.agents/skills/herdrfy/scripts/where.mjs --help` e os demais scripts com `--help`.
-- Portal do Herdr na Promovaweb: <https://promovaweb.com/herdr/>.
+- [Guia de uso no site](https://promovaweb.com/docs/herdrfy/), também [em Markdown](docs/user/README.md).
+- [Como cada agente é iniciado](docs/user/04-agentes.md), com o comando completo.
+- [Configuração, preferências e scripts](docs/user/06-configuracao.md).
 
 ## Feito com
 

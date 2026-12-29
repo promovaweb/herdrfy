@@ -83,3 +83,13 @@ guarde cada skill uma vez em `.agents/skills/<nome>/`, crie o link
 `.codex/config.toml` e no plugin do `agy` em `.agents/plugins/<nome>/`. A
 tabela completa de pastas por agente está na referência
 `instrucoes.md` da skill.
+
+## Códigos de saída dos scripts
+
+Os três scripts aceitam `--help` e `--json` e respondem em inglês, como os binários do Herdr.
+
+| Script | Código 0 | Código 1 | Código 2 |
+| --- | --- | --- | --- |
+| `where.mjs` | resposta obtida | não conseguiu ler o Herdr | argumento inválido |
+| `doctor.mjs` | conferência feita | não se aplica | argumento inválido |
+| `instructions.mjs` | bloco gravado ou atual | `--check` achou arquivo sem o bloco atual | argumento inválido |

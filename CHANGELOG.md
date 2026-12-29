@@ -5,6 +5,16 @@ projeto segue versionamento semântico.
 
 ## [Unreleased]
 
+## [0.8.2](https://github.com/promovaweb/herdrfy/compare/v0.8.1...v0.8.2) (2026-12-29)
+
+A skill não mudou. Quem já instalou a 0.8.1 não precisa fazer nada.
+
+### Documentação
+
+- README refeito com foco no uso: o que é, instalação, três primeiros passos e
+  o que pedir ao agente numa conversa, com exemplos.
+- Os códigos de saída dos scripts passam para o guia, em Configuração.
+
 ## [0.8.1](https://github.com/promovaweb/herdrfy/compare/v0.8.0...v0.8.1) (2026-12-29)
 
 Quem já instalou a 0.8.0 só precisa reinstalar a skill. O bloco de instruções e
