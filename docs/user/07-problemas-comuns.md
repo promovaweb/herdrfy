@@ -134,6 +134,16 @@ na mesma pasta:
 muse exec --yolo "Responda só: ok"
 ```
 
-Se a resposta trouxer `final registered tool surface is invalid`, use o Muse
-numa pasta com menos servidores MCP. Se trouxer `API error 402`, resolva a
-cobrança da sua conta no endereço que a mensagem mostra.
+Se a resposta trouxer `API error 402`, resolva a cobrança da sua conta no
+endereço que a mensagem mostra.
+
+Se trouxer `final registered tool surface is invalid`, use o Muse numa pasta com
+menos servidores MCP. No Linux, com o `bwrap` instalado (pacote `bubblewrap`),
+dá para abrir na mesma pasta sem os MCPs e sem alterar o `.mcp.json`:
+
+```bash
+echo '{"mcpServers":{}}' > ~/.cache/mcp-vazio.json
+bwrap --dev-bind / / --bind ~/.cache/mcp-vazio.json "$PWD/.mcp.json" \
+  muse --yolo "<tarefa>"
+```
+

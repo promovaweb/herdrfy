@@ -60,9 +60,9 @@ as regras pessoais do Claude Code e avisa que arquivos de regras acima de
 globais em `~/.agents/skills` e de projeto em `.agents/skills` e
 `.claude/skills`.
 
-Na 1.5.5 foram conferidos a abertura no Desktop, o estado no Herdr e a
-leitura das skills. Uma tarefa completa ainda não foi testada: leia a tela com
-atenção no primeiro uso.
+Na 1.5.5 foram conferidos no Desktop a abertura, uma tarefa com comando no
+shell, o estado no Herdr, a leitura das skills e o localizador, que devolve
+`agent.name: "muse"` com `permissions: true`.
 
 O Muse também carrega os MCPs do `.mcp.json` do projeto. Com servidores ou
 ferramentas demais, ele para antes de chamar o modelo e mostra só "A
@@ -71,6 +71,19 @@ com um servidor não aconteceu). Conta sem cobrança ativa responde com erro
 402. Os dois deixam o estado em `error`. Leia a tela, não reenvie a tarefa e
 leve o caso à pessoa. A mensagem completa aparece num diagnóstico com
 `muse exec --yolo "Responda só: ok"`, único uso de `muse exec` aqui.
+
+Num projeto com MCPs demais, no Linux com o `bwrap` (pacote `bubblewrap`), abra
+o Muse com um `.mcp.json` vazio visível só para aquela sessão. O arquivo do
+projeto não muda e os outros agentes seguem com os MCPs deles:
+
+```bash
+echo '{"mcpServers":{}}' > ~/.cache/mcp-vazio.json
+bwrap --dev-bind / / --bind ~/.cache/mcp-vazio.json "$PWD/.mcp.json" \
+  muse --yolo "<tarefa>"
+```
+
+O Muse aberto assim fica sem os MCPs do projeto: diga isso à pessoa e não
+passe a ele tarefa que dependa deles.
 
 ### Outros agentes
 

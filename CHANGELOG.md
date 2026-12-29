@@ -5,6 +5,18 @@ projeto segue versionamento semântico.
 
 ## [Unreleased]
 
+## [0.8.1](https://github.com/promovaweb/herdrfy/compare/v0.8.0...v0.8.1) (2026-12-29)
+
+Quem já instalou a 0.8.0 só precisa reinstalar a skill. O bloco de instruções e
+os templates não mudaram.
+
+### Documentação
+
+- Muse Code 1.5.5 conferido com uma tarefa real no Desktop: ele executa o
+  comando pedido e o localizador o reconhece com as permissões liberadas.
+- Como abrir o Muse num projeto com servidores MCP demais, no Linux, com um
+  `.mcp.json` vazio só para aquela sessão.
+
 ## [0.8.0](https://github.com/promovaweb/herdrfy/compare/v0.7.1...v0.8.0) (2026-12-29)
 
 Esta versão acrescenta o Muse Code (`muse --yolo`), atualiza
