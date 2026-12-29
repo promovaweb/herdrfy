@@ -38,7 +38,8 @@ inglês como ele escreve.
   real. Não escreva sintaxe de memória.
 - Os comandos completos dos agentes (`claude --permission-mode=auto
   --dangerously-skip-permissions`, `codex --yolo --no-daemon`,
-  `agy --dangerously-skip-permissions`, `opencode --auto`) aparecem iguais em
+  `agy --dangerously-skip-permissions --no-server`,
+  `opencode --standalone --auto`, `muse --yolo`) aparecem iguais em
   `references/agentes.md`, `references/configuracao.md`,
   `assets/instrucoes-bloco.md` e `assets/templates/`. Ao mudar um, mude todos;
   o validador confere.

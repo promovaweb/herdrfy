@@ -5,6 +5,83 @@ projeto segue versionamento semântico.
 
 ## [Unreleased]
 
+## [0.8.0](https://github.com/promovaweb/herdrfy/compare/v0.7.1...v0.8.0) (2026-12-29)
+
+Esta versão acrescenta o Muse Code (`muse --yolo`), atualiza
+os comandos canônicos do Antigravity CLI e do OpenCode para rodar sem servidor
+compartilhado, corrige a conferência de permissões do OpenCode no
+localizador, passa a perguntar se a pessoa quer agentes em paralelo ou um por vez e
+atualiza as referências para o herdr-core 0.1.23. Quem já instalou precisa:
+
+1. Reinstalar a skill:
+   `npx skills add promovaweb/herdrfy --skill herdrfy -g -a claude-code -a codex -a antigravity-cli -a opencode -y`
+   (o `npx skills` 1.13.1 não tem identificador para o Muse; a pasta
+   `~/.agents/skills/herdrfy` já aparece em `muse skills list`).
+2. Rodar `node ~/.agents/skills/herdrfy/scripts/instructions.mjs` em cada
+   projeto com o bloco e `node ~/.agents/skills/herdrfy/scripts/instructions.mjs --global`
+   para atualizar os arquivos globais.
+3. Copiar de novo os templates `agy-yolo.md` e `opencode-yolo.md` e o novo
+   `muse-yolo.md` para o herdr-core (no Desktop):
+   `cp ~/.agents/skills/herdrfy/assets/templates/{agy-yolo,opencode-yolo,muse-yolo}.md ~/.config/herdr-core/templates/`.
+
+### Novidades
+
+- Muse Code entre os agentes da skill (`muse --yolo`, tarefa inicial como
+  último argumento no Desktop e `herdr agent start --kind muse -- --yolo` no
+  TUI), com o template `assets/templates/muse-yolo.md`. Na versão 1.5.5 foram
+  conferidos a abertura no Desktop, o estado no Herdr e a leitura das skills.
+  Uma tarefa completa no Muse ainda não foi testada.
+- `where.mjs` reconhece o Muse Code em `KNOWN_AGENTS` (`--yolo`) e pelo
+  processo real `muse-bin-<versão>` (tanto no nome do processo quanto em
+  `argv[0]`).
+- `doctor.mjs` confere o binário `muse`, o template `muse-yolo` e a skill em
+  `~/.agents/skills/herdrfy`, sem cobrar integração TUI (que não existe para
+  o Muse).
+- A skill pergunta uma vez, antes de abrir o primeiro agente, se a pessoa quer
+  agentes em paralelo ou um por vez, e grava a resposta na nova preferência
+  `agents` (`"parallel"` ou `"sequential"`) de `~/.config/herdrfy/config.json`.
+  Não pergunta quando o projeto ou o pedido já disser. `where.mjs` devolve
+  `preference.agents`, `null` enquanto não houver escolha, e mostra a linha
+  `Agents:`. Valor inválido gera aviso sem perder um `open` válido. No bloco de instruções e na `SKILL.md`,
+  com `sequential` ou regra do projeto pedindo um agente por vez, o agente
+  seguinte só abre depois de o resultado anterior ser lido e aceito.
+- Toda pergunta, confirmação ou pedido à pessoa sai pela ferramenta de
+  perguntas do programa em uso, como a `AskUserQuestion` do Claude Code. A
+  regra está na `SKILL.md` e no bloco de instruções.
+
+### Alterações
+
+- Comandos canônicos atualizados: OpenCode passa a `opencode --standalone --auto`
+  (tarefa com `--prompt`) e Antigravity CLI passa a
+  `agy --dangerously-skip-permissions --no-server` (tarefa com `-i`).
+- `where.mjs` deixa de acusar falta de permissão no OpenCode aberto com
+  `--auto`: quando o processo mais próximo não traz a flag, confere o processo
+  cliente logo acima. Flag de outro agente ou de outra sessão não conta. Para o serviço compartilhado
+  (`opencode serve --service`), devolve `permissions: null`.
+- Documentação e linha `Fix:` do `where.mjs` atualizadas para o herdr-core
+  0.1.23, em que um core parado sempre inicia com o ambiente de login e a
+  herança de `HERDR_ENV` passa a ser caso de core anterior à 0.1.23 ou ainda
+  não reiniciado desde a atualização.
+
+### Documentação
+
+- `SKILL.md`, referências (`agentes.md`, `configuracao.md`, `desktop.md`,
+  `herdr-core.md`, `instrucoes.md`, `orquestracao.md`, `superficies.md`,
+  `tui.md`), `assets/instrucoes-bloco.md`, `README.md`, guia em `docs/user/`,
+  `CONTRIBUTING.md`, `AGENTS.md` e `CLAUDE.md` atualizados com Muse Code,
+  novos comandos canônicos, notas do Codex 0.180.0, herdr-core 0.1.23 e
+  preferência `agents`.
+
+### Build
+
+- `scripts/validate.mjs` passa a conferir `muse --yolo`,
+  `agy --dangerously-skip-permissions --no-server` e
+  `opencode --standalone --auto` nas referências, no bloco e nos templates.
+- Testes novos em `tests/scripts.test.mjs` cobrindo Muse (`muse-bin-...`),
+  OpenCode standalone e em serviço, não empréstimo de flag entre agentes
+  diferentes, preferência `agents` (válida, ausente e inválida) e `doctor.mjs`
+  com Muse.
+
 ## [0.7.1](https://github.com/promovaweb/herdrfy/compare/v0.7.0...v0.7.1) (2026-12-05)
 
 ### Build

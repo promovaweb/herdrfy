@@ -9,8 +9,9 @@ as confirmações de permissão:
 | --- | --- |
 | Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions` |
 | Codex | `codex --yolo --no-daemon` |
-| Antigravity CLI | `agy --dangerously-skip-permissions` |
-| OpenCode | `opencode --auto` |
+| Antigravity CLI | `agy --dangerously-skip-permissions --no-server` |
+| OpenCode | `opencode --standalone --auto` |
+| Muse Code | `muse --yolo` |
 
 O comando vai escrito por extenso, sem alias de shell, para funcionar em
 qualquer máquina e aparecer na lista de processos do terminal.

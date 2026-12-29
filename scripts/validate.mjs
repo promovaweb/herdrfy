@@ -108,8 +108,9 @@ for (const file of list(skillsDir, (n) => n.endsWith(".md"))) {
 const commands = {
   claude: "claude --permission-mode=auto --dangerously-skip-permissions",
   codex: "codex --yolo --no-daemon",
-  agy: "agy --dangerously-skip-permissions",
-  opencode: "opencode --auto",
+  agy: "agy --dangerously-skip-permissions --no-server",
+  opencode: "opencode --standalone --auto",
+  muse: "muse --yolo",
 };
 const skill = join(skillsDir, "herdrfy");
 const places = [join(skill, "references", "agentes.md"), join(skill, "assets", "instrucoes-bloco.md"), join(skill, "references", "configuracao.md")];

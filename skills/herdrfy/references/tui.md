@@ -82,7 +82,7 @@ herdr agent prompt revisor "Revise o diff atual; só achados acionáveis." \
 herdr agent read revisor --source recent-unwrapped --lines 120
 ```
 
-`--kind` aceita `claude`, `codex`, `agy` e `opencode`, com as flags de cada
+`--kind` aceita `claude`, `codex`, `agy`, `opencode` e `muse`, com as flags de cada
 agente depois de `--`, conforme [agentes.md](agentes.md).
 
 - `agent start` volta quando o Herdr detecta o agente pronto no painel

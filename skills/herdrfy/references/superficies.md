@@ -42,15 +42,17 @@ processos e só depois pelas variáveis. A ordem de detecção é:
    `detection.sharedDaemon: true` e `found: false`. Consulte os destinos
    com `--surface desktop --tree` ou `--surface tui --tree`.
 
-As variáveis de posição sozinhas enganam. Um core iniciado de dentro de um
-painel do TUI guarda o ambiente daquele painel e o repassa a todo terminal
-novo: `HERDR_ENV=1`, `HERDR_SOCKET_PATH`, `HERDR_WORKSPACE_ID`,
-`HERDR_TAB_ID` e `HERDR_PANE_ID`. Desde o herdr-core 0.1.19, atualizações e
-`hc server restart` preservam esse ambiente. No sentido contrário, um painel
-do TUI aberto dentro de um terminal do core herda `HC_TERMINAL_ID`.
+As variáveis de posição sozinhas enganam. A partir do herdr-core 0.1.23, um
+core parado sempre inicia com o ambiente de login, e os terminais deixaram de
+herdar o ambiente de quem iniciou o core. A herança de `HERDR_ENV=1`,
+`HERDR_SOCKET_PATH`, `HERDR_WORKSPACE_ID`, `HERDR_TAB_ID` e `HERDR_PANE_ID`
+no Desktop passou a ocorrer em core anterior à 0.1.23 ou ainda não reiniciado
+desde a atualização, quando subiu de dentro de um painel do TUI. No sentido
+contrário, um painel do TUI aberto dentro de um terminal do core herda
+`HC_TERMINAL_ID`.
 
-Para limpar a herança no Desktop, a pessoa roda, num terminal fora do
-Herdr:
+Para limpar a herança num core anterior à 0.1.23 ou iniciado antes da
+atualização, a pessoa roda, num terminal fora do Herdr:
 
 ```bash
 hc server restart --fresh
@@ -217,7 +219,7 @@ usa para encaixar painéis. Não invente os rótulos a partir do texto de
 ```json
 "installed": { "herdr": true, "hc": true, "herdrApp": false },
 "agent": { "name": "claude", "source": "process", "pid": 4120, "permissions": true },
-"preference": { "open": "auto", "file": "/home/ana/.config/herdrfy/config.json", "exists": false },
+"preference": { "open": "auto", "agents": null, "file": "/home/ana/.config/herdrfy/config.json", "exists": false },
 "advice": { "open": "pane", "direction": "right", "reason": "the pane is 200x50; both halves stay readable", "source": "layout" }
 ```
 
@@ -228,17 +230,21 @@ usa para encaixar painéis. Não invente os rótulos a partir do texto de
   existe. Traz os comandos oficiais para o sistema da pessoa, um por produto
   (`tui`, `desktop`, `core`). Mostre à pessoa e rode só com o aceite dela.
 - `agent` é o agente que roda o localizador: o agente conhecido mais
-  próximo na árvore de processos (`source: "process"`), o programa que o
+  próximo na árvore de processos (`source: "process"`, reconhecendo também
+  `muse-bin-<versão>` como `muse`), o programa que o
   Herdr informa para o terminal ou o painel (`"herdr"`, mapeando
-  `antigravity` para `agy`) ou as variáveis `CLAUDECODE=1` e
+  `antigravity` para `agy` e mantendo `muse`) ou as variáveis `CLAUDECODE=1` e
   `ANTIGRAVITY_AGENT` (`"env"`). `permissions: true` confirma a flag que
-  dispensa aprovações na linha de comando dele; `false` mostra que ele
+  dispensa aprovações na linha de comando dele (ou no processo cliente logo
+  acima, como no OpenCode `--standalone`); `false` mostra que ele
   subiu sem a flag, e vale avisar a pessoa; `null`, que não deu para
-  conferir.
+  conferir (por exemplo, no serviço compartilhado `opencode serve --service`).
 - `preference` é a preferência gravada pela pessoa (ver
-  [configuracao.md](configuracao.md#preferência-de-painel-ou-aba)):
-  `auto`, `pane` ou `tab`. Um arquivo inválido vira `auto` com
-  `error`.
+  [configuracao.md](configuracao.md#preferência-de-painel-ou-aba-e-de-execução-dos-agentes)):
+  `open` (`auto`, `pane` ou `tab`) e `agents` (`parallel`, `sequential` ou
+  `null`, quando a pessoa ainda não escolheu e você precisa perguntar). Um
+  valor inválido vira `auto` ou `null` com `error`, sem perder a outra chave
+  válida. Na saída em texto, a escolha aparece na linha `Agents:`.
 - `advice` diz onde abrir o próximo terminal quando a pessoa não disse.
   A palavra dela vale mais que o `advice`.
 

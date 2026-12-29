@@ -1,6 +1,6 @@
 ---
 description: Antigravity CLI (agy) com permissões liberadas. Passe a tarefa e os arquivos do escopo.
-command: agy --dangerously-skip-permissions
+command: agy --dangerously-skip-permissions --no-server
 ---
 Você é um agente auxiliar aberto por outro agente pelo herdr-core.
 Fique dentro do escopo da tarefa abaixo. Não abra outros agentes, salvo

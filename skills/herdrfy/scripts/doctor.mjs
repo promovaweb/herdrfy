@@ -3,10 +3,10 @@
  * File: skills/herdrfy/scripts/doctor.mjs
  * Description: Shows the state of the Herdr installation on this machine
  * without changing anything: binaries and versions, servers, TUI
- * integrations, skills (including Antigravity CLI), herdr-core templates,
- * coding agents (`claude`, `codex`, `agy`, `opencode`) and configuration files
- * (including the Herdrfy block in `~/.gemini/GEMINI.md`). The skill reads the
- * answer to know what is left to set up.
+ * integrations, skills (including Antigravity CLI and Muse), herdr-core
+ * templates, coding agents (`claude`, `codex`, `agy`, `opencode`, `muse`) and
+ * configuration files (including the Herdrfy block in `~/.gemini/GEMINI.md`).
+ * The skill reads the answer to know what is left to set up.
  *
  * Usage:
  *   node doctor.mjs          readable text
@@ -184,6 +184,12 @@ for (const name of ["herdrfy", "herdr", "herdr-core"]) {
   skills[name] = skillDirs.filter((dir) => existsSync(join(dir, name, "SKILL.md")));
 }
 const agyHasHerdrfy = agySkillDirs.some((dir) => existsSync(join(dir, "herdrfy", "SKILL.md")));
+const museSkillDirs = [...new Set([
+  join(home, ".agents", "skills"),
+  join(process.cwd(), ".agents", "skills"),
+  join(process.cwd(), ".claude", "skills"),
+])];
+const museHasHerdrfy = museSkillDirs.some((dir) => existsSync(join(dir, "herdrfy", "SKILL.md")));
 
 const templateDir = join(configHome, "herdr-core", "templates");
 const templates = list(templateDir).filter((n) => n.endsWith(".md")).map((n) => n.slice(0, -3));
@@ -193,14 +199,16 @@ const agents = {
   codex: binary("codex"),
   agy: binary("agy"),
   opencode: binary("opencode"),
+  muse: binary("muse"),
 };
 
-/** Maps agent binary names to the target name used by `herdr integration`. */
+/** Maps agent binary names to the target name used by `herdr integration` (null when none exists). */
 const integrationTarget = {
   claude: "claude",
   codex: "codex",
   agy: "antigravity-cli",
   opencode: "opencode",
+  muse: null,
 };
 
 /** Builds `{ file, exists }` for a configuration file. */
@@ -240,16 +248,20 @@ if (binaries.hc.path && skills["herdr-core"].length === 0) pending.push("Skill h
 if (agents.agy.path && !agyHasHerdrfy) {
   pending.push("Skill herdrfy missing for agy: npx skills add promovaweb/herdrfy --skill herdrfy -g -a antigravity-cli -y");
 }
+if (agents.muse.path && !museHasHerdrfy) {
+  pending.push("Skill herdrfy missing for muse (expected in ~/.agents/skills/herdrfy): npx skills add promovaweb/herdrfy --skill herdrfy -g");
+}
 if (binaries.herdr.path) {
   for (const agent of Object.keys(agents)) {
     if (!agents[agent].path) continue;
-    const target = integrationTarget[agent] ?? agent;
+    const target = integrationTarget[agent];
+    if (!target) continue;
     if (integrations[target] === "not installed") pending.push(`TUI integration missing for ${agent}: herdr integration install ${target}`);
     if (integrations[target] === "outdated") pending.push(`TUI integration outdated for ${agent}: herdr integration install ${target}`);
   }
 }
 if (binaries.hc.path) {
-  for (const name of ["claude-yolo", "codex-yolo", "agy-yolo", "opencode-yolo"]) {
+  for (const name of ["claude-yolo", "codex-yolo", "agy-yolo", "opencode-yolo", "muse-yolo"]) {
     const agent = name.split("-")[0];
     if (agents[agent].path && !templates.includes(name)) pending.push(`Template ${name} missing in ${templateDir}: copy it from assets/templates/${name}.md`);
   }
@@ -278,8 +290,8 @@ if (json) {
   for (const [name, value] of Object.entries(environment)) row(`  ${name}`, value ?? "empty");
   console.log("Coding agents");
   for (const [name, b] of Object.entries(agents)) {
-    const target = integrationTarget[name] ?? name;
-    row(`  ${name}`, b.path ? `${b.version ?? "unknown version"}${integrations[target] ? `, TUI integration ${integrations[target]}` : ""}` : "missing");
+    const target = integrationTarget[name];
+    row(`  ${name}`, b.path ? `${b.version ?? "unknown version"}${target && integrations[target] ? `, TUI integration ${integrations[target]}` : ""}` : "missing");
   }
   console.log("Skills");
   for (const [name, dirs] of Object.entries(skills)) row(`  ${name}`, dirs.length > 0 ? dirs.join(", ") : "missing");

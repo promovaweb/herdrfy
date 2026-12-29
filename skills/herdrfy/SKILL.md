@@ -1,6 +1,6 @@
 ---
 name: herdrfy
-description: Orquestra o Herdr e os agentes de código nas duas superfícies, Herdr TUI (comando herdr) e Herdr Desktop com herdr-core (comandos hc e herdr-app). Use quando a pessoa citar Herdr, herdr-core, hc ou Herdr Desktop; quando pedir para abrir painel, aba, espaço ou workspace, dividir a tela, ou chamar, delegar ou rodar em paralelo outro agente (Claude Code, Codex, Antigravity CLI, OpenCode, subagente) num ambiente com HERDR_ENV ou HC_TERMINAL_ID; quando pedir para ler a tela de outro agente, enviar tarefa, esperar resultado, rodar comando demorado ou em outra máquina num terminal separado, ou limpar terminais; e quando pedir para instalar, atualizar ou configurar o Herdr, ou gravar as instruções do Herdr no AGENTS.md, no CLAUDE.md e no ~/.gemini/GEMINI.md. Também avisa quando o Herdr não está instalado e oferece os comandos oficiais de instalação.
+description: Orquestra o Herdr e os agentes de código nas duas superfícies, Herdr TUI (comando herdr) e Herdr Desktop com herdr-core (comandos hc e herdr-app). Use quando a pessoa citar Herdr, herdr-core, hc ou Herdr Desktop; quando pedir para abrir painel, aba, espaço ou workspace, dividir a tela, ou chamar, delegar ou rodar em paralelo outro agente (Claude Code, Codex, Antigravity CLI, OpenCode, Muse Code, subagente) num ambiente com HERDR_ENV ou HC_TERMINAL_ID; quando pedir para ler a tela de outro agente, enviar tarefa, esperar resultado, rodar comando demorado ou em outra máquina num terminal separado, ou limpar terminais; e quando pedir para instalar, atualizar ou configurar o Herdr, ou gravar as instruções do Herdr no AGENTS.md, no CLAUDE.md e no ~/.gemini/GEMINI.md. Também avisa quando o Herdr não está instalado e oferece os comandos oficiais de instalação.
 ---
 
 # Herdrfy
@@ -71,12 +71,22 @@ arquivos; qualquer um serve.
    servidor do TUI e cria a aba ou o painel lá, não na janela onde a pessoa
    está. A árvore de processos vale mais que as variáveis, e o localizador
    informa `detection.process`, `detection.env` e as variáveis herdadas em
-   `detection.inheritedEnv`. Herança no Desktop vem de um core iniciado
-   dentro do TUI: mostre à pessoa a linha `Fix:` do localizador, que sugere
+   `detection.inheritedEnv`. Herança no Desktop ocorre em core anterior à
+   0.1.23 ou ainda não reiniciado desde a atualização, quando subiu dentro
+   do TUI: mostre à pessoa a linha `Fix:` do localizador, que sugere
    `hc server restart --fresh` num terminal fora do Herdr, e deixe que ela
    rode.
-4. **Painel, aba ou auxiliar: a pessoa decide, depois o `advice`.** Antes de
+4. **Painel, aba, auxiliar e sequência: a pessoa decide, depois as preferências e o `advice`.** Antes de
    abrir qualquer coisa, confira `detection` e `mismatch` no localizador.
+   Com `preference.agents: null`, a pessoa ainda não escolheu: antes de
+   abrir o primeiro agente, pergunte uma vez se ela quer agentes em paralelo
+   ou um agente por vez e grave a resposta, como em
+   [references/configuracao.md](references/configuracao.md#perguntar-paralelo-ou-um-por-vez).
+   Não pergunte quando as instruções do projeto ou o pedido já disserem.
+   Com `preference.agents: "sequential"`, ou quando as instruções do projeto
+   pedirem um agente por vez, o agente seguinte só abre depois de o resultado
+   anterior ser lido e aceito; a regra escrita do projeto e a palavra da
+   pessoa valem mais.
    Com `open: tab`, cada agente recebe sua própria aba nova. O nome da aba
    de origem ajuda a encontrar o espaço. Confira o ID se houver nomes iguais. No Desktop, mantenha `herdr.space` e use um
    identificador novo para `herdr.tab` a cada lançamento. No TUI, crie uma
@@ -97,7 +107,7 @@ arquivos; qualquer um serve.
    com o endereço dele. Não copie rótulos de outro terminal nem monte IDs a
    partir do texto de `where`.
 6. **Agentes sempre com as permissões liberadas.** Inicie Claude Code, Codex,
-   Antigravity CLI (`agy`), OpenCode e qualquer outro agente pelo comando
+   Antigravity CLI (`agy`), OpenCode, Muse Code (`muse`) e qualquer outro agente pelo comando
    completo com as flags da tabela de [references/agentes.md](references/agentes.md).
    Não use alias de shell (`cc`, `cx`, `oc`), não use `zsh -ic` e não inicie
    agente sem as flags. Se o `AGENTS.md`, o `CLAUDE.md` ou o `GEMINI.md` do
@@ -105,7 +115,7 @@ arquivos; qualquer um serve.
    lançamento: use o comando completo, que leva as mesmas flags, e avise a
    pessoa da diferença entre as duas regras no relato final.
 7. **Agente interativo, em segundo plano.** Nada de modo de impressão única
-   (`claude -p`, `codex exec`, `agy -p`, `opencode run`): o agente precisa
+   (`claude -p`, `codex exec`, `agy -p`, `opencode run`, `muse exec`): o agente precisa
    continuar visível, receber novas mensagens e aceitar que a pessoa assuma o
    terminal.
 8. **Leia a tela antes de reenviar, responder ou resumir.** Um envio que
@@ -124,6 +134,13 @@ arquivos; qualquer um serve.
 12. **Foco fica com a pessoa.** No TUI use `--no-focus`. No Desktop não mude
     o que a janela mostra sem pedido: `herdr-app do tab.new` e `space.new`
     levam `--focus false`, salvo quando a pessoa pedir para ir até a aba.
+13. **Pergunta sai pela ferramenta de perguntas.** Sempre que esta skill
+    mandar perguntar, confirmar ou pedir algo à pessoa, use a ferramenta de
+    perguntas do programa onde você roda (`AskUserQuestion` no Claude Code,
+    `request_user_input` no Muse Code, a equivalente da sua lista de
+    ferramentas nos demais). Faça uma pergunta por vez, com opções curtas, a
+    recomendada primeiro e o contexto dentro da própria pergunta. Escreva a
+    pergunta no texto só quando a sessão não oferecer essa ferramenta.
 
 ## Passos
 
@@ -211,8 +228,9 @@ em [references/desktop.md](references/desktop.md) e
 | --- | --- | --- |
 | Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions "<tarefa>"` | `--kind claude --pane <p> -- --permission-mode=auto --dangerously-skip-permissions` |
 | Codex | `codex --yolo --no-daemon "<tarefa>"` | `--kind codex --pane <p> -- --yolo --no-daemon` |
-| Antigravity CLI | `agy --dangerously-skip-permissions -i "<tarefa>"` | `--kind agy --pane <p> -- --dangerously-skip-permissions` |
-| OpenCode | `opencode --auto --prompt "<tarefa>"` | `--kind opencode --pane <p> -- --auto` |
+| Antigravity CLI | `agy --dangerously-skip-permissions --no-server -i "<tarefa>"` | `--kind agy --pane <p> -- --dangerously-skip-permissions --no-server` |
+| OpenCode | `opencode --standalone --auto --prompt "<tarefa>"` | `--kind opencode --pane <p> -- --standalone --auto` |
+| Muse Code | `muse --yolo "<tarefa>"` | `--kind muse --pane <p> -- --yolo` |
 
 ```bash
 # Desktop: painel na sua aba, agente e primeira tarefa no mesmo comando
@@ -228,7 +246,7 @@ herdr agent start revisor --kind claude --pane <painel-novo> -- \
 herdr agent prompt revisor "Revise só src/x.ts, sem editar." --wait --timeout 300000
 ```
 
-Para Codex, Antigravity CLI (`agy`) e OpenCode troque só o comando, conforme a
+Para Codex, Antigravity CLI (`agy`), OpenCode e Muse Code (`muse`) troque só o comando, conforme a
 tabela acima e [references/agentes.md](references/agentes.md). No `agy`, passe
 a primeira tarefa no Desktop com `-i` (`--prompt-interactive`). Dê a cada
 agente um nome único, um escopo exato e a forma de avisar o fim.

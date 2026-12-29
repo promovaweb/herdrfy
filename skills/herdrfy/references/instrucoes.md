@@ -38,9 +38,13 @@ Com `--global`, nas pastas de agente que já existem na máquina:
 | Antigravity CLI | `~/.gemini/GEMINI.md` |
 | OpenCode | `~/.config/opencode/AGENTS.md` |
 
+O `--global` não cria arquivo separado para o Muse Code: ele lê `AGENTS.md`
+do projeto e inclui as regras pessoais do Claude Code.
+
 No Antigravity CLI (`agy`), cada arquivo de regras (`AGENTS.md` do projeto e
 `~/.gemini/GEMINI.md`) é cortado em 24.000 bytes. Mantenha esses arquivos
-abaixo desse limite para evitar perda de regras.
+abaixo desse limite para evitar perda de regras. No Muse Code, arquivos de
+regras acima de 65.536 bytes são cortados no contexto inicial de subagentes.
 
 ## Pastas que cada agente lê no projeto
 
@@ -53,6 +57,7 @@ nas pastas de cada agente, dentro do próprio repositório:
 | Codex | `AGENTS.md` | `.agents/skills/` | `.codex/config.toml` | `.codex/hooks.json` |
 | Antigravity CLI | `AGENTS.md`, `GEMINI.md` | `.agents/skills/` | `.agents/plugins/<nome>/mcp_config.json` | `.agents/hooks.json` |
 | OpenCode | `AGENTS.md` | `.agents/skills/`, `.claude/skills/` | `opencode.json` | plugins do OpenCode |
+| Muse Code | `AGENTS.md` | `.agents/skills/`, `.claude/skills/` | `.mcp.json` | não conferido |
 
 Ao preparar um repositório para os agentes:
 
@@ -138,8 +143,10 @@ O script escreve um estado por arquivo, em inglês (campo `state` no JSON;
 2. `herdr` no TUI, `hc` e `herdr-app` no Desktop; `--surface` quando a
    pessoa informar, e pergunta só quando a detecção falhar ou contrariar o
    pedido.
-3. Painel novo na aba de quem pediu.
-4. Tabela dos comandos completos de Claude Code, Codex, Antigravity CLI e
-   OpenCode com as flags de permissão.
+3. Preferências de abertura (`open`) e de execução (`agents`: paralelo ou
+   em sequência, respeitando as instruções do projeto e a palavra da pessoa).
+4. Tabela dos comandos completos de Claude Code, Codex, Antigravity CLI,
+   OpenCode e Muse Code com as flags de permissão.
 5. Ler a tela antes de reenviar, responder ou resumir.
-6. Encerrar só o que abriu; nunca parar servidor ou core.
+6. Perguntar pela ferramenta de perguntas do programa em uso.
+7. Encerrar só o que abriu; nunca parar servidor ou core.

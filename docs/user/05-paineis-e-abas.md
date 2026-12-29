@@ -29,13 +29,17 @@ terminal:
 Abaixo disso, a tela de um agente quebra em linhas curtas e fica difícil de
 ler, então o próximo terminal vai para uma aba nova.
 
-## Sempre em aba, ou sempre na mesma aba
+## Sempre em aba, sempre na mesma aba ou um agente por vez
 
-Para fixar a sua escolha, diga ao agente "sempre abra em aba nova" ou
-"sempre na mesma aba". Ele oferece gravar a preferência em
-`~/.config/herdrfy/config.json`, com `{"open":"tab"}` ou
-`{"open":"pane"}`. `{"open":"auto"}`, ou apagar o arquivo, volta à medida da
-aba. Um pedido seu numa tarefa continua valendo mais que a preferência.
+Para fixar a sua escolha, diga ao agente "sempre abra em aba nova",
+"sempre na mesma aba" ou "abra um agente por vez". Ele oferece gravar a
+preferência em `~/.config/herdrfy/config.json`, com `open` (`"auto"`,
+`"pane"` ou `"tab"`) e `agents` (`"parallel"` para vários ao mesmo tempo ou
+`"sequential"` para abrir o seguinte só depois de ler e aceitar o resultado
+anterior). Se você ainda não escolheu entre paralelo e um por vez, o agente
+pergunta uma vez, antes de abrir o primeiro, e guarda a resposta. Apagar o
+arquivo faz a pergunta voltar. A regra escrita do projeto e
+um pedido seu numa tarefa continuam valendo mais que a preferência gravada.
 
 ## No Desktop
 

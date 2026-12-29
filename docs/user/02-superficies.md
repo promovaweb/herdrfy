@@ -37,9 +37,11 @@ TUI grava em cada painel desde a versão 0.9.2, vem antes das outras. A
 resposta do localizador mostra os dois lados no objeto `detection` e avisa
 com `Warning:` quando as variáveis da outra superfície estão herdadas.
 
-A herança acontece quando o herdr-core foi iniciado de dentro de um painel
-do TUI: ele guarda aquele ambiente e o repassa a todo terminal novo, mesmo
-depois de atualizar. Para limpar, rode num terminal fora do Herdr:
+A partir do herdr-core 0.1.23, um core parado sempre inicia com o ambiente de
+login, e os terminais deixaram de herdar o ambiente de quem iniciou o core.
+A herança acontece em core anterior à 0.1.23 ou ainda não reiniciado desde a
+atualização, quando subiu de dentro de um painel do TUI. Para limpar nesses
+casos, rode num terminal fora do Herdr:
 
 ```bash
 hc server restart --fresh

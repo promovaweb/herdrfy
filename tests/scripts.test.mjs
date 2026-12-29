@@ -87,8 +87,9 @@ test("instructions: creates AGENTS.md and CLAUDE.md in an empty project", () => 
   assert.match(agents, /<!-- herdrfy:end -->/u);
   assert.match(agents, /claude --permission-mode=auto --dangerously-skip-permissions/u);
   assert.match(agents, /codex --yolo --no-daemon/u);
-  assert.match(agents, /agy --dangerously-skip-permissions/u);
-  assert.match(agents, /opencode --auto/u);
+  assert.match(agents, /agy --dangerously-skip-permissions --no-server/u);
+  assert.match(agents, /opencode --standalone --auto/u);
+  assert.match(agents, /muse --yolo/u);
   assert.match(agents, /where\.mjs/u);
   assert.doesNotMatch(agents, /\{\{WHERE\}\}/u);
   // CLAUDE.md is born as a link or as a file with the same block.
@@ -593,7 +594,7 @@ test("where: detects agy from process tree, Herdr program name and environment",
   const bin = fakeCli("hc", { "get t1": { address: "t1", cwd: "/work", labels: {}, state: "live", status: { app: "antigravity", state: "working" } } });
   const proc = fakeProc({
     920: ["bash", 921],
-    921: ["agy", 922, ["/home/user/.local/bin/agy", "--dangerously-skip-permissions", "-i", "task"]],
+    921: ["agy", 922, ["/home/user/.local/bin/agy", "--dangerously-skip-permissions", "--no-server", "-i", "task"]],
     922: ["herdr-core", 1],
   });
   const env = cleanEnv({ PATH: `${bin}:/usr/bin:/bin`, HC_TERMINAL_ID: "t1", HERDRFY_PROC_ROOT: proc, HERDRFY_PID: "920" });
@@ -646,7 +647,7 @@ test("doctor: checks agy binary, template, skill and ~/.gemini/GEMINI.md block",
   mkdirSync(join(fakeHome, ".gemini", "config", "skills", "herdrfy"), { recursive: true });
   writeFileSync(join(fakeHome, ".gemini", "config", "skills", "herdrfy", "SKILL.md"), "---\nname: herdrfy\n---\n");
   mkdirSync(join(xdgConfig, "herdr-core", "templates"), { recursive: true });
-  writeFileSync(join(xdgConfig, "herdr-core", "templates", "agy-yolo.md"), "---\ncommand: agy --dangerously-skip-permissions\n---\n");
+  writeFileSync(join(xdgConfig, "herdr-core", "templates", "agy-yolo.md"), "---\ncommand: agy --dangerously-skip-permissions --no-server\n---\n");
   writeFileSync(join(fakeHome, ".gemini", "GEMINI.md"), "<!-- herdrfy:start -->\nblock\n<!-- herdrfy:end -->\n");
 
   const after = JSON.parse(run(doctor, ["--json"], env, fakeHome).out);
@@ -681,7 +682,9 @@ test("instructions: --global writes to ~/.gemini/GEMINI.md only when ~/.gemini e
   const content = readFileSync(geminiFile, "utf8");
   assert.match(content, /<!-- herdrfy:start -->/u);
   assert.match(content, /<!-- herdrfy:end -->/u);
-  assert.match(content, /agy --dangerously-skip-permissions/u);
+  assert.match(content, /agy --dangerously-skip-permissions --no-server/u);
+  assert.match(content, /opencode --standalone --auto/u);
+  assert.match(content, /muse --yolo/u);
 
   const checkAfter = run(instructions, ["--global", "--check", "--json"], env);
   assert.equal(checkAfter.code, 0);
@@ -720,17 +723,159 @@ test("validate: enforces the 24,000-byte limit on instruction files", () => {
   const allCmds = [
     "claude --permission-mode=auto --dangerously-skip-permissions",
     "codex --yolo --no-daemon",
-    "agy --dangerously-skip-permissions",
-    "opencode --auto",
+    "agy --dangerously-skip-permissions --no-server",
+    "opencode --standalone --auto",
+    "muse --yolo",
   ];
   for (const rel of ["references/agentes.md", "references/configuracao.md", "assets/instrucoes-bloco.md"]) {
     writeFileSync(join(skillDir, rel), allCmds.join("\n"));
   }
-  for (const [agent, cmd] of [["claude", allCmds[0]], ["codex", allCmds[1]], ["agy", allCmds[2]], ["opencode", allCmds[3]]]) {
+  for (const [agent, cmd] of [["claude", allCmds[0]], ["codex", allCmds[1]], ["agy", allCmds[2]], ["opencode", allCmds[3]], ["muse", allCmds[4]]]) {
     writeFileSync(join(skillDir, "assets", "templates", `${agent}-yolo.md`), `---\ncommand: ${cmd}\n---\n`);
   }
 
   const res = run(validate, [], cleanEnv({ HERDRFY_VALIDATE_ROOT: fakeRoot }));
   assert.equal(res.code, 1);
   assert.match(res.err, /AGENTS\.md: instruction file is 24001 bytes \(limit 24000\)/u);
+});
+
+test("where: detects muse from muse-bin process name, argv[0] and Herdr status", { skip: !unix }, () => {
+  const bin = fakeCli("hc", { "get t1": { address: "t1", cwd: "/work", labels: {}, state: "live", status: { app: "muse", state: "working" } } });
+  const procByName = fakeProc({
+    940: ["bash", 941],
+    941: ["muse-bin-1.5.5-", 942, ["/home/user/.local/bin/muse-bin-1.5.5-R11585.1", "--yolo", "task"]],
+    942: ["herdr-core", 1],
+  });
+  const env = cleanEnv({ PATH: `${bin}:/usr/bin:/bin`, HC_TERMINAL_ID: "t1", HERDRFY_PROC_ROOT: procByName, HERDRFY_PID: "940" });
+  const data = JSON.parse(run(where, ["--json"], env).out);
+  assert.deepEqual(data.agent, { name: "muse", source: "process", pid: 941, permissions: true });
+
+  // Truncated/generic comm, recognized from argv[0] starting with muse-bin-.
+  const procByArgv = fakeProc({
+    945: ["bash", 946],
+    946: ["launcher", 947, ["/home/user/.local/bin/muse-bin-1.5.5-R11585.1"]],
+    947: ["herdr-core", 1],
+  });
+  const plain = JSON.parse(run(where, ["--json"], { ...env, HERDRFY_PROC_ROOT: procByArgv, HERDRFY_PID: "945" }).out);
+  assert.deepEqual(plain.agent, { name: "muse", source: "process", pid: 946, permissions: false });
+
+  // Without process tree, Herdr status.app: "muse" identifies muse.
+  const reported = JSON.parse(run(where, ["--json"], cleanEnv({ PATH: `${bin}:/usr/bin:/bin`, HC_TERMINAL_ID: "t1" })).out);
+  assert.deepEqual([reported.agent.name, reported.agent.source], ["muse", "herdr"]);
+});
+
+test("where: OpenCode standalone inherits --auto from ancestor, shared service reports null, other agents never lend flags", { skip: !unix }, () => {
+  const bin = fakeCli("hc", { "get t1": { address: "t1", cwd: "/work", labels: {}, state: "live" } });
+  const baseEnv = cleanEnv({ PATH: `${bin}:/usr/bin:/bin`, HC_TERMINAL_ID: "t1" });
+
+  // OpenCode standalone: child server lacks --auto, ancestor client carries --standalone --auto.
+  const standalone = fakeProc({
+    950: ["bash", 951],
+    951: ["opencode", 952, ["opencode", "serve", "--port", "4096"]],
+    952: ["opencode", 953, ["opencode", "--standalone", "--auto"]],
+    953: ["herdr-core", 1],
+  });
+  const standaloneData = JSON.parse(run(where, ["--json"], { ...baseEnv, HERDRFY_PROC_ROOT: standalone, HERDRFY_PID: "950" }).out);
+  assert.deepEqual(standaloneData.agent, { name: "opencode", source: "process", pid: 952, permissions: true });
+
+  // OpenCode shared background service: client options are not visible, so permissions is null.
+  const service = fakeProc({
+    960: ["bash", 961],
+    961: ["opencode", 1, ["opencode", "serve", "--service"]],
+  });
+  const serviceData = JSON.parse(run(where, ["--json"], { ...baseEnv, HERDRFY_PROC_ROOT: service, HERDRFY_PID: "960" }).out);
+  assert.deepEqual(serviceData.agent, { name: "opencode", source: "process", pid: 961, permissions: null });
+
+  // Different agent above (Claude with flag opened Codex without flag) must not lend its flag.
+  const borrowed = fakeProc({
+    970: ["bash", 971],
+    971: ["codex", 972, ["codex"]],
+    972: ["claude", 973, ["claude", "--permission-mode=auto", "--dangerously-skip-permissions"]],
+    973: ["herdr-core", 1],
+  });
+  const borrowedData = JSON.parse(run(where, ["--json"], { ...baseEnv, HERDRFY_PROC_ROOT: borrowed, HERDRFY_PID: "970" }).out);
+  assert.deepEqual(borrowedData.agent, { name: "codex", source: "process", pid: 971, permissions: false });
+
+  // Same agent, but another session: a shell between them ends the walk.
+  const nested = fakeProc({
+    980: ["bash", 981],
+    981: ["claude", 982, ["claude"]],
+    982: ["bash", 983],
+    983: ["claude", 984, ["claude", "--permission-mode=auto", "--dangerously-skip-permissions"]],
+    984: ["herdr-core", 1],
+  });
+  const nestedData = JSON.parse(run(where, ["--json"], { ...baseEnv, HERDRFY_PROC_ROOT: nested, HERDRFY_PID: "980" }).out);
+  assert.deepEqual(nestedData.agent, { name: "claude", source: "process", pid: 981, permissions: false });
+});
+
+test("where: agents preference is null until chosen, and an invalid value keeps the valid open", { skip: !unix }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "herdrfy-agents-pref-"));
+  const config = join(dir, "config.json");
+  const env = cleanEnv({ PATH: `${tuiWithLayout(200, 50)}:/usr/bin:/bin`, HERDR_ENV: "1", HERDR_PANE_ID: "w1:p1", HERDRFY_CONFIG: config });
+
+  // Missing file: not chosen yet, and the text tells the agent to ask.
+  const missingData = JSON.parse(run(where, ["--json"], env).out);
+  assert.equal(missingData.preference.agents, null);
+  assert.match(run(where, [], env).out, /^Agents: +not chosen; .*ask the person/mu);
+
+  // File without the key, as written before 0.8.0: still not chosen.
+  writeFileSync(config, '{"open":"tab"}');
+  const oldData = JSON.parse(run(where, ["--json"], env).out);
+  assert.deepEqual([oldData.preference.open, oldData.preference.agents, oldData.preference.error], ["tab", null, undefined]);
+
+  // Explicit parallel.
+  writeFileSync(config, '{"open":"tab","agents":"parallel"}');
+  const parallelData = JSON.parse(run(where, ["--json"], env).out);
+  assert.deepEqual([parallelData.preference.open, parallelData.preference.agents], ["tab", "parallel"]);
+  assert.match(run(where, [], env).out, /^Agents: +parallel/mu);
+
+  // Sequential: prints Agents line in text.
+  writeFileSync(config, '{"agents":"sequential"}');
+  const seqData = JSON.parse(run(where, ["--json"], env).out);
+  assert.deepEqual([seqData.preference.open, seqData.preference.agents], ["auto", "sequential"]);
+  assert.match(run(where, [], env).out, /^Agents: +sequential/mu);
+
+  // Invalid agents value counts as not chosen, with error, keeping valid open value.
+  writeFileSync(config, '{"open":"tab","agents":"serial"}');
+  const badData = JSON.parse(run(where, ["--json"], env).out);
+  assert.equal(badData.preference.open, "tab");
+  assert.equal(badData.preference.agents, null);
+  assert.match(badData.preference.error, /invalid agents value: serial/u);
+  assert.equal(badData.advice.open, "tab");
+  assert.equal(badData.advice.source, "preference");
+});
+
+test("doctor: checks muse binary, template and ~/.agents/skills/herdrfy without TUI integration pending", { skip: !unix }, () => {
+  const fakeHome = mkdtempSync(join(tmpdir(), "herdrfy-muse-home-"));
+  const xdgConfig = join(fakeHome, ".config");
+  const binDir = mkdtempSync(join(tmpdir(), "herdrfy-muse-bin-"));
+  mkdirSync(xdgConfig, { recursive: true });
+
+  const makeBin = (name, script) => {
+    const file = join(binDir, name);
+    writeFileSync(file, `#!/bin/sh\n${script}\n`);
+    chmodSync(file, 0o755);
+  };
+  makeBin("muse", 'echo "1.5.5"');
+  makeBin("hc", 'if [ "$1" = "--version" ]; then echo "hc 0.1.23"; elif [ "$1" = "server" ]; then echo \'{"pid":123,"live":1}\'; fi');
+  makeBin("herdr", 'if [ "$1" = "--version" ]; then echo "herdr 0.9.5"; elif [ "$1" = "status" ]; then echo "status: running"; elif [ "$1" = "integration" ]; then echo "claude: not installed (/tmp/hook)"; fi');
+
+  const env = cleanEnv({ HOME: fakeHome, XDG_CONFIG_HOME: xdgConfig, PATH: `${binDir}:/usr/bin:/bin` });
+  const before = JSON.parse(run(doctor, ["--json"], env, fakeHome).out);
+  assert.equal(before.agents.muse.version, "1.5.5");
+  assert.ok(before.pending.some((p) => p.includes("Skill herdrfy missing for muse")));
+  assert.ok(before.pending.some((p) => p.includes("Template muse-yolo missing") && p.includes("assets/templates/muse-yolo.md")));
+  assert.equal(before.pending.some((p) => p.includes("TUI integration") && p.includes("muse")), false);
+
+  mkdirSync(join(fakeHome, ".agents", "skills", "herdrfy"), { recursive: true });
+  writeFileSync(join(fakeHome, ".agents", "skills", "herdrfy", "SKILL.md"), "---\nname: herdrfy\n---\n");
+  mkdirSync(join(xdgConfig, "herdr-core", "templates"), { recursive: true });
+  writeFileSync(join(xdgConfig, "herdr-core", "templates", "muse-yolo.md"), "---\ncommand: muse --yolo\n---\n");
+
+  const after = JSON.parse(run(doctor, ["--json"], env, fakeHome).out);
+  assert.ok(after.skills.herdrfy.includes(join(fakeHome, ".agents", "skills")));
+  assert.ok(after.templates.names.includes("muse-yolo"));
+  assert.equal(after.pending.some((p) => p.includes("Skill herdrfy missing for muse")), false);
+  assert.equal(after.pending.some((p) => p.includes("Template muse-yolo missing")), false);
+  assert.equal(after.pending.some((p) => p.includes("TUI integration") && p.includes("muse")), false);
 });

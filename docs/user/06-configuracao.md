@@ -15,14 +15,16 @@ herdr integration install antigravity-cli
 herdr integration install opencode
 ```
 
-Reinicie os agentes que já estavam abertos para carregar a integração.
+Reinicie os agentes que já estavam abertos para carregar a integração. O
+`herdr integration install` não tem alvo `muse`: o Herdr detecta o estado do
+Muse pela tela.
 
 ## Templates do herdr-core
 
 Um template guarda o comando de um agente e as instruções de abertura. O
-Herdrfy traz quatro, com as permissões liberadas: `claude-yolo`, `codex-yolo`,
-`agy-yolo` e `opencode-yolo`. Depois de copiados para `~/.config/herdr-core/templates/`,
-iniciar um agente fica assim:
+Herdrfy traz cinco, com as permissões liberadas: `claude-yolo`, `codex-yolo`,
+`agy-yolo`, `opencode-yolo` e `muse-yolo`. Depois de copiados para
+`~/.config/herdr-core/templates/`, iniciar um agente fica assim:
 
 ```bash
 hc run --bg --name revisor claude-yolo "Revise só src/x.ts."
@@ -63,7 +65,8 @@ Rodar de novo atualiza só o que está entre eles e preserva o que você
 escreveu fora dos marcadores. Para valer em todos os projetos, use `--global`
 (atualiza `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`,
 `~/.config/opencode/AGENTS.md` e `~/.gemini/GEMINI.md`, nas pastas que
-existirem). Para tirar, use `--remove`.
+existirem; não cria arquivo separado para o Muse, que lê `AGENTS.md` do
+projeto e inclui as regras pessoais do Claude Code). Para tirar, use `--remove`.
 
 Rode o comando de novo depois de atualizar a skill: `--check` responde
 `outdated` nos arquivos que ficaram com o bloco antigo. Blocos gravados antes

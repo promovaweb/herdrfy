@@ -30,6 +30,8 @@ O instalador guarda a skill em `~/.agents/skills/herdrfy` (com `-g`) ou em
 `.agents/skills/herdrfy` dentro do projeto. Depois cria um link em cada pasta de
 agente, como `~/.claude/skills/herdrfy` e `~/.gemini/config/skills/herdrfy`
 (para o `agy`, que também lê pastas registradas em `~/.gemini/config/skills.json`).
+O Muse Code já enxerga a skill instalada em `~/.agents/skills/herdrfy` sem alvo
+próprio no `npx skills`.
 Os comandos deste guia usam o caminho da instalação global.
 
 ## Instalar o Herdr
@@ -74,7 +76,7 @@ pendências (`Pending`), cada uma com o comando que a resolve.
 
 ## Templates do herdr-core
 
-No Herdr Desktop, você pode copiar os quatro templates da skill, que guardam o
+No Herdr Desktop, você pode copiar os cinco templates da skill, que guardam o
 comando completo de cada agente:
 
 ```bash

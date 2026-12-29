@@ -71,9 +71,11 @@
  *               Herdr reports, then CLAUDECODE=1 or ANTIGRAVITY_AGENT;
  *               `permissions` tells whether its command line carries the flag
  *               that skips approvals
- *   preference  { open: "auto" | "pane" | "tab", file, exists, error? }: read
- *               from HERDRFY_CONFIG or $XDG_CONFIG_HOME/herdrfy/config.json
- *               (~/.config/herdrfy/config.json)
+ *   preference  { open: "auto" | "pane" | "tab", agents: "parallel" |
+ *               "sequential" | null, file, exists, error? }: read from
+ *               HERDRFY_CONFIG or $XDG_CONFIG_HOME/herdrfy/config.json
+ *               (~/.config/herdrfy/config.json); `agents: null` means the
+ *               person has not chosen yet and should be asked once
  *   advice      { open: "pane" | "tab" | "auxiliary" | null, direction:
  *               "right" | "down" | null, reason, source: "preference" |
  *               "layout" | "placement" }: where the next terminal should open
@@ -134,6 +136,7 @@ const KNOWN_AGENTS = {
   codex: ["--yolo", "--dangerously-bypass-approvals-and-sandbox"],
   agy: ["--dangerously-skip-permissions"],
   opencode: ["--auto"],
+  muse: ["--yolo"],
   gemini: ["--yolo"],
   copilot: ["--allow-all"],
   kimi: ["--auto"],
@@ -417,36 +420,75 @@ function readArgv(pid) {
   }
 }
 
+/** Maps a raw process or binary name to a known agent name, or null. */
+function matchAgentName(raw) {
+  if (!raw) return null;
+  const clean = raw.replace(/^\./u, "");
+  if (KNOWN_AGENTS[clean]) return clean;
+  // The `muse` launcher execs `muse-bin-<version>` (truncated to 15 chars in comm).
+  if (/^muse-bin-/u.test(clean)) return "muse";
+  return null;
+}
+
 /** Returns the known agent a process runs, or null. Node and Bun wrappers name the agent in argv[1]. */
 function agentOfProcess(proc) {
   const argv = readArgv(proc.pid);
   const base = (path) => (path ? basename(path).replace(/^\./u, "") : "");
   const candidates = [proc.name, base(argv[0])];
   if (["node", "bun"].includes(proc.name) || ["node", "bun"].includes(base(argv[0]))) candidates.push(base(argv[1]));
-  const name = candidates.map((c) => c.replace(/^\./u, "")).find((c) => KNOWN_AGENTS[c]);
-  return name ? { name, argv } : null;
+  for (const candidate of candidates) {
+    const name = matchAgentName(candidate);
+    if (name) return { name, argv };
+  }
+  return null;
+}
+
+/** Tells whether a process runs a background shared service whose client flags are not visible here. */
+function isSharedAgentService(argv) {
+  return argv.includes("serve") && argv.includes("--service");
 }
 
 /**
  * Finds the coding agent this script runs under: the nearest ancestor that is
- * a known agent, stopping at the Herdr host. Falls back to what Herdr reports
- * for the terminal or pane, then to `CLAUDECODE=1` or `ANTIGRAVITY_AGENT`.
- * `permissions` tells whether the agent's command line carries the flag that
- * skips approvals (null when the command line is unknown).
+ * a known agent, stopping at the Herdr host. When that process lacks the
+ * permission flag (as with OpenCode's standalone server), keeps walking while
+ * the direct parent is the same agent, to check whether the client process
+ * carries it. Any other process in between, such as a shell, ends the walk:
+ * what lies above is another session, whose flags do not count. A shared service
+ * (`serve --service`) reports `permissions: null` because client options are
+ * not visible from it. Falls back to what Herdr reports for the terminal or
+ * pane, then to `CLAUDECODE=1` or `ANTIGRAVITY_AGENT`.
  */
 function detectAgent(reported) {
   let current = readProcess(START_PID);
+  let match = null;
+  let sharedService = false;
   while (current && current.ppid > 1) {
     const parent = readProcess(current.ppid);
     if (!parent || SURFACE_BY_PROCESS[parent.name]) break;
     const found = agentOfProcess(parent);
     if (found) {
-      const flags = KNOWN_AGENTS[found.name];
-      const permissions = flags.length === 0 ? null : found.argv.some((arg) => flags.includes(arg));
-      return { name: found.name, source: "process", pid: parent.pid, permissions };
-    }
+      if (!match) {
+        const flags = KNOWN_AGENTS[found.name];
+        if (flags.length === 0) return { name: found.name, source: "process", pid: parent.pid, permissions: null };
+        if (found.argv.some((arg) => flags.includes(arg))) {
+          return { name: found.name, source: "process", pid: parent.pid, permissions: true };
+        }
+        match = { name: found.name, pid: parent.pid };
+        sharedService = isSharedAgentService(found.argv);
+      } else if (found.name !== match.name) {
+        break;
+      } else {
+        const flags = KNOWN_AGENTS[match.name];
+        if (found.argv.some((arg) => flags.includes(arg))) {
+          return { name: match.name, source: "process", pid: parent.pid, permissions: true };
+        }
+        if (isSharedAgentService(found.argv)) sharedService = true;
+      }
+    } else if (match) break;
     current = parent;
   }
+  if (match) return { name: match.name, source: "process", pid: match.pid, permissions: sharedService ? null : false };
   const fromHerdr = normalizeAgent(reported);
   if (fromHerdr) return { name: fromHerdr, source: "herdr", pid: null, permissions: null };
   if (process.env.CLAUDECODE === "1") return { name: "claude", source: "env", pid: null, permissions: null };
@@ -474,19 +516,33 @@ function installCommands(products = ["tui", "desktop", "core"]) {
 }
 
 /**
- * Reads the person's placement preference from the herdrfy config file:
- * `{ "open": "auto" | "pane" | "tab" }`. A missing file means "auto".
+ * Reads the person's preferences from the herdrfy config file:
+ * `{ "open": "auto" | "pane" | "tab", "agents": "parallel" | "sequential" }`.
+ * A missing file means `{ open: "auto", agents: null }`: there is no default
+ * for `agents`, the agent asks the person and records the answer.
  */
 function readPreference() {
   const base = process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
   const file = process.env.HERDRFY_CONFIG || join(base, "herdrfy", "config.json");
-  if (!existsSync(file)) return { open: "auto", file, exists: false };
+  if (!existsSync(file)) return { open: "auto", agents: null, file, exists: false };
   try {
-    const open = JSON.parse(readFileSync(file, "utf8")).open ?? "auto";
-    if (!["auto", "pane", "tab"].includes(open)) return { open: "auto", file, exists: true, error: `invalid open value: ${open}` };
-    return { open, file, exists: true };
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    const errors = [];
+    let open = parsed.open ?? "auto";
+    if (!["auto", "pane", "tab"].includes(open)) {
+      errors.push(`invalid open value: ${open}`);
+      open = "auto";
+    }
+    let agents = parsed.agents ?? null;
+    if (agents !== null && !["parallel", "sequential"].includes(agents)) {
+      errors.push(`invalid agents value: ${agents}`);
+      agents = null;
+    }
+    return errors.length > 0
+      ? { open, agents, file, exists: true, error: errors.join("; ") }
+      : { open, agents, file, exists: true };
   } catch (error) {
-    return { open: "auto", file, exists: true, error: error instanceof Error ? error.message.split("\n")[0] : String(error) };
+    return { open: "auto", agents: null, file, exists: true, error: error instanceof Error ? error.message.split("\n")[0] : String(error) };
   }
 }
 
@@ -682,9 +738,9 @@ function printInherited(data) {
   const base = data.detection.process ?? data.detection.env;
   if (base === "desktop") {
     console.log(`Warning:   ${list} came from a Herdr TUI; herdr commands from here reach the TUI, not this window. Use hc.`);
-    // herdr-core 0.1.19+ keeps the environment it started with across updates
-    // and restarts; 0.1.20+ can replace it without ending running programs.
-    console.log("Fix:       the core started inside a Herdr TUI and passes its variables to every new terminal. If the person agrees, they run `hc server restart --fresh` from a terminal outside Herdr; running programs keep going.");
+    // herdr-core 0.1.23+ starts with a clean login environment; older cores (or
+    // a core not restarted since updating) keep the TUI environment they started with.
+    console.log("Fix:       a core older than 0.1.23 (or not restarted since updating) started inside a Herdr TUI and passes its variables to every new terminal. If the person agrees, they run `hc server restart --fresh` from a terminal outside Herdr; running programs keep going.");
   } else console.log(`Warning:   ${list} came from a herdr-core terminal; hc commands from here reach the core, not this pane. Use herdr.`);
 }
 
@@ -732,6 +788,11 @@ function print(data, json) {
     console.log(`Agent:     ${data.agent.name} (from ${data.agent.source}${flags})`);
   }
   if (data.preference.error) console.log(`Warning:   ignored ${data.preference.file}: ${data.preference.error}`);
+  if (data.surface && !data.missing) {
+    const { agents, file } = data.preference;
+    if (agents === null) console.log(`Agents:    not chosen; before opening an agent, ask the person (parallel or one at a time) and save it as "agents" in ${file}, unless the project rules already say it.`);
+    else console.log(`Agents:    ${agents === "sequential" ? "sequential, one at a time" : "parallel"} (from ${file}); project rules and the person's words win.`);
+  }
   if (data.advice.open) {
     const what = data.advice.open === "pane" ? `a pane${data.advice.direction ? ` to the ${data.advice.direction === "down" ? "bottom" : "right"}` : ""} in this tab` : data.advice.open === "tab" ? "a new tab" : "an auxiliary terminal, without a pane";
     console.log(`Next:      ${what}; ${data.advice.reason}. The person's words win.`);

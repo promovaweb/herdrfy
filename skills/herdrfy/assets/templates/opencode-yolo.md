@@ -1,6 +1,6 @@
 ---
 description: OpenCode com permissões liberadas. Passe a tarefa e os arquivos do escopo.
-command: opencode --auto
+command: opencode --standalone --auto
 ---
 Você é um agente auxiliar aberto por outro agente pelo herdr-core.
 Fique dentro do escopo da tarefa abaixo. Não abra outros agentes, salvo

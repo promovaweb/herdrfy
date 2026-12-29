@@ -28,12 +28,19 @@ antes de controlar terminais, painéis, abas, espaços ou outros agentes.
    `--surface desktop` e confira `mismatch` na resposta. Pergunte uma vez na
    sessão só quando o localizador responder `Outside Herdr` ou a resposta
    contrariar o pedido.
-3. **Onde abrir agentes.** Respeite a preferência de abertura configurada.
-   Com `open: tab`, cada agente ou subagente recebe uma aba nova no espaço
-   ou workspace indicado. Confirme o ID do espaço se o nome da aba se repetir. Em paralelo, crie uma aba distinta por agente. No Desktop, use
-   um ID novo de `herdr.tab` para cada lançamento e confira o destino com
-   `hc get`. No TUI, use `herdr tab create --workspace <id> --no-focus`.
-   Espaço ou workspace novo, só a pedido.
+3. **Onde e como abrir agentes.** Respeite as preferências configuradas
+   (`open` e `agents`). Com `agents` ainda sem valor e sem regra no
+   projeto, pergunte à pessoa uma vez, antes do primeiro agente: em paralelo
+   ou um agente por vez? Grave a resposta. Com `agents: sequential`, ou quando as instruções
+   do projeto pedirem um agente por vez, abra o seguinte só depois de ler e
+   aceitar o resultado anterior; a regra escrita do projeto e a palavra da
+   pessoa valem mais. Com `open: tab`, cada agente ou subagente recebe uma
+   aba nova no espaço ou workspace indicado (quando abrir mais de um ao
+   mesmo tempo, crie uma aba distinta por agente). Confirme o ID do espaço
+   se o nome da aba se repetir. No Desktop, use um ID novo de `herdr.tab`
+   para cada lançamento e confira o destino com `hc get`. No TUI, use
+   `herdr tab create --workspace <id> --no-focus`. Espaço ou workspace
+   novo, só a pedido.
 4. **Agentes com permissões liberadas.** Inicie todo agente pelo comando
    completo, com as flags abaixo, sem alias de shell:
 
@@ -41,12 +48,17 @@ antes de controlar terminais, painéis, abas, espaços ou outros agentes.
    | --- | --- | --- |
    | Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions` | `--permission-mode=auto --dangerously-skip-permissions` |
    | Codex | `codex --yolo --no-daemon` | `--yolo --no-daemon` |
-   | Antigravity CLI | `agy --dangerously-skip-permissions` | `--dangerously-skip-permissions` |
-   | OpenCode | `opencode --auto` | `--auto` |
+   | Antigravity CLI | `agy --dangerously-skip-permissions --no-server` | `--dangerously-skip-permissions --no-server` |
+   | OpenCode | `opencode --standalone --auto` | `--standalone --auto` |
+   | Muse Code | `muse --yolo` | `--yolo` |
 
    Para outro agente, leia o `--help` dele e use a flag que libera as
    permissões.
 5. **Ler antes de agir.** Leia a tela do agente antes de reenviar uma tarefa,
    responder a um diálogo ou resumir um resultado.
-6. **Limpeza.** Encerre só o que você abriu. Nunca pare o servidor do Herdr
+6. **Perguntas.** Para perguntar, confirmar ou pedir algo à pessoa, use a
+   ferramenta de perguntas do programa onde você roda, como a
+   `AskUserQuestion` do Claude Code, uma pergunta por vez. Pergunte no
+   texto só quando a sessão não tiver essa ferramenta.
+7. **Limpeza.** Encerre só o que você abriu. Nunca pare o servidor do Herdr
    ou o core da pessoa.

@@ -86,11 +86,13 @@ variáveis da outra superfície estão herdadas. Quando a superfície que você
 informa contraria a árvore, a resposta traz `mismatch: true` e o aviso de que
 os comandos dela não chegam onde o agente roda.
 
-Para a herança parar, rode num terminal fora do Herdr
-`hc server restart --fresh` (herdr-core 0.1.20 ou mais novo). O core passa
-a usar o ambiente desse shell nos terminais novos, sem encerrar o que está
-rodando. O agente não roda esse comando por conta própria: ele mostra a
-linha `Fix:` do localizador e deixa a escolha com você.
+A partir do herdr-core 0.1.23, um core parado sempre inicia com o ambiente
+de login e deixou de herdar o ambiente do TUI. Para limpar a herança num
+core anterior à 0.1.23 ou ainda não reiniciado desde a atualização, rode num
+terminal fora do Herdr `hc server restart --fresh` (herdr-core 0.1.20 ou
+mais novo). O core passa a usar o ambiente desse shell nos terminais novos,
+sem encerrar o que está rodando. O agente não roda esse comando por conta
+própria: ele mostra a linha `Fix:` do localizador e deixa a escolha com você.
 
 ## O bloco de instruções ficou velho
 
@@ -121,3 +123,17 @@ Ele não para o servidor do Herdr nem o herdr-core para limpar.
 Os scripts aceitam só as opções listadas em `--help` e saem com código 2
 para qualquer outra. As opções mudaram de nome na versão 0.2.0: `--surface`,
 `--project`, `--file` e `--remove`.
+
+## O Muse para com "A configuration problem stopped this turn"
+
+O Muse carrega os servidores MCP do `.mcp.json` do projeto. Com ferramentas
+demais, ele para antes de começar a tarefa. Para ver o motivo completo, rode
+na mesma pasta:
+
+```bash
+muse exec --yolo "Responda só: ok"
+```
+
+Se a resposta trouxer `final registered tool surface is invalid`, use o Muse
+numa pasta com menos servidores MCP. Se trouxer `API error 402`, resolva a
+cobrança da sua conta no endereço que a mensagem mostra.

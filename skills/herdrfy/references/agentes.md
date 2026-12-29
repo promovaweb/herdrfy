@@ -11,15 +11,22 @@ máquina e fica registrado no `argv` do terminal, onde dá para conferir.
 | --- | --- | --- |
 | Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions` | último argumento: `claude ... "tarefa"` |
 | Codex | `codex --yolo --no-daemon` | último argumento: `codex ... "tarefa"` |
-| Antigravity CLI | `agy --dangerously-skip-permissions` | opção interativa: `agy --dangerously-skip-permissions -i "tarefa"` |
-| OpenCode | `opencode --auto` | opção própria: `opencode --auto --prompt "tarefa"` |
+| Antigravity CLI | `agy --dangerously-skip-permissions --no-server` | opção interativa: `agy --dangerously-skip-permissions --no-server -i "tarefa"` |
+| OpenCode | `opencode --standalone --auto` | opção própria: `opencode --standalone --auto --prompt "tarefa"` |
+| Muse Code | `muse --yolo` | último argumento: `muse --yolo "tarefa"` |
 
 Use `--no-daemon` também no TUI. Assim os comandos do Codex continuam na
 árvore de processos do terminal que o iniciou, e o Herdrfy consegue conferir
 o PID do shell. Com o daemon compartilhado, várias janelas podem executar
-comandos pelo mesmo processo.
+comandos pelo mesmo processo. No Codex 0.180.0, `--yolo` segue aceito, mas
+saiu do `--help`; o nome longo de reserva é
+`--dangerously-bypass-approvals-and-sandbox`. Na mesma versão, `-c`/`--config`
+consta como obsoleto, enquanto `--no-daemon` continua no `--help`.
 
-No Antigravity CLI (`agy`), passe a primeira tarefa com `-i`
+No Antigravity CLI (`agy` 1.6.5), a sessão já roda isolada por padrão, mas a
+pessoa pode ligar `Shared Server` em `/config` (`off`, `attach`,
+`auto-start`). `--no-server` força a sessão isolada nesse caso, mantendo o
+processo ligado ao terminal. Passe a primeira tarefa com `-i`
 (`--prompt-interactive`) para manter a sessão interativa. Não use `-p` nem
 `--print`, que rodam uma resposta única e encerram o processo. Outras opções
 conferidas em `agy --help`: `--model`, `--effort`, `--mode` (`accept-edits`,
@@ -32,6 +39,38 @@ registradas em `~/.gemini/config/skills.json`, e os MCPs em
 em 24.000 bytes; quando ele listar uma skill só pelo nome por limite de
 contexto, leia `.agents/skills/<nome>/SKILL.md` ou
 `~/.agents/skills/<nome>/SKILL.md`.
+
+No OpenCode 2.4.1, o modo padrão conecta a um serviço em segundo plano
+(`opencode serve --service`), fora da árvore do terminal. `--standalone`
+sobe um servidor próprio dentro da sessão, mantendo os comandos na árvore do
+terminal e permitindo ao localizador conferir a flag `--auto` no processo
+cliente.
+
+No Muse Code (`muse` 1.5.5), `--yolo` desliga aprovação e sandbox e confia
+no workspace nesta execução. Passe a tarefa inicial como último argumento:
+`muse --yolo "<tarefa>"`. Não use `muse exec`, que roda em execução única.
+Outras opções conferidas em `muse --help`: `--model` e `--reasoning-effort`.
+Login com `muse login`; instalação oficial com
+`curl -fsSL https://dev.meta.ai/install.sh | bash`. O binário `muse` é um
+launcher que troca de processo: o nome do processo aparece como
+`muse-bin-1.5.5-` (cortado em 15 caracteres) e `argv[0]` como
+`~/.local/bin/muse-bin-<versão>`. O Muse lê `AGENTS.md` do projeto, inclui
+as regras pessoais do Claude Code e avisa que arquivos de regras acima de
+65.536 bytes são cortados no contexto inicial de subagentes. Ele lê skills
+globais em `~/.agents/skills` e de projeto em `.agents/skills` e
+`.claude/skills`.
+
+Na 1.5.5 foram conferidos a abertura no Desktop, o estado no Herdr e a
+leitura das skills. Uma tarefa completa ainda não foi testada: leia a tela com
+atenção no primeiro uso.
+
+O Muse também carrega os MCPs do `.mcp.json` do projeto. Com servidores ou
+ferramentas demais, ele para antes de chamar o modelo e mostra só "A
+configuration problem stopped this turn" (visto com 22 servidores na 1.5.5;
+com um servidor não aconteceu). Conta sem cobrança ativa responde com erro
+402. Os dois deixam o estado em `error`. Leia a tela, não reenvie a tarefa e
+leve o caso à pessoa. A mensagem completa aparece num diagnóstico com
+`muse exec --yolo "Responda só: ok"`, único uso de `muse exec` aqui.
 
 ### Outros agentes
 
@@ -67,11 +106,15 @@ hc run --bg --name <nome> --cwd <pasta> \
 
 hc run --bg --name <nome> --cwd <pasta> \
   --label herdr.space=<seu-espaço> --label herdr.tab=<sua-aba> \
-  agy --dangerously-skip-permissions -i "<tarefa>"
+  agy --dangerously-skip-permissions --no-server -i "<tarefa>"
 
 hc run --bg --name <nome> --cwd <pasta> \
   --label herdr.space=<seu-espaço> --label herdr.tab=<sua-aba> \
-  opencode --auto --prompt "<tarefa>"
+  opencode --standalone --auto --prompt "<tarefa>"
+
+hc run --bg --name <nome> --cwd <pasta> \
+  --label herdr.space=<seu-espaço> --label herdr.tab=<sua-aba> \
+  muse --yolo "<tarefa>"
 ```
 
 - `--bg` sempre. Sem ele, a tela inteira do agente entra na sua saída.
@@ -121,8 +164,9 @@ herdr-app do tab.new --name "revisão" --focus false \
 herdr agent start <nome> --kind claude --pane <painel> -- \
   --permission-mode=auto --dangerously-skip-permissions
 herdr agent start <nome> --kind codex --pane <painel> -- --yolo --no-daemon
-herdr agent start <nome> --kind agy --pane <painel> -- --dangerously-skip-permissions
-herdr agent start <nome> --kind opencode --pane <painel> -- --auto
+herdr agent start <nome> --kind agy --pane <painel> -- --dangerously-skip-permissions --no-server
+herdr agent start <nome> --kind opencode --pane <painel> -- --standalone --auto
+herdr agent start <nome> --kind muse --pane <painel> -- --yolo
 ```
 
 - `--kind` escolhe o executável; as flags vão depois de `--`.
@@ -180,7 +224,10 @@ o `command` do template pelo `sh`.
 A tela ajuda como segunda conferência, em painel largo: o Claude Code mostra
 "bypass permissions on", o Codex mostra "permissions: YOLO mode" e o
 OpenCode mostra "auto" ao lado do modo. No Antigravity CLI, o `hc get` mostra
-`status.app: "antigravity"` e o `argv` traz `agy --dangerously-skip-permissions`.
+`status.app: "antigravity"` e o `argv` traz
+`agy --dangerously-skip-permissions --no-server`. No Muse Code, o `hc get`
+mostra `status.app: "muse"` e o processo real aparece como
+`muse-bin-<versão>` com `--yolo`.
 Em painel estreito esses textos podem ficar cortados; vale o `argv`.
 
 ## O que as flags mudam

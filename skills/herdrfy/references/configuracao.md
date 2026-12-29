@@ -69,6 +69,9 @@ conhece, dezenas deles, e cria essas pastas na pasta pessoal. Para desfazer:
 `antigravity-cli` instala a skill global em `~/.gemini/config/skills` (o
 agente `antigravity` usa a mesma pasta para o IDE); o `agy` também lê pastas
 registradas em `~/.gemini/config/skills.json` e `.agents/skills/` no projeto.
+O `npx skills` 1.13.1 ainda não tem identificador para o Muse Code, mas a
+skill instalada em `~/.agents/skills/herdrfy` (com `-g`) já aparece em
+`muse skills list`; no projeto, o Muse lê `.agents/skills/` e `.claude/skills/`.
 Instale a oficial de cada produto que existe na máquina; o Herdrfy funciona
 sem elas, porque lê o manual embutido nos binários.
 
@@ -88,7 +91,8 @@ herdr integration install opencode
 Instale só para os agentes presentes na máquina. Cada instalação grava um
 gancho na pasta de configuração daquele agente; o caminho aparece na saída
 de `integration status`. Agentes já abertos precisam ser reiniciados para
-carregar o gancho.
+carregar o gancho. O `herdr integration install` não tem alvo `muse`: o
+Herdr detecta o estado do Muse pela tela.
 
 Depois de `herdr update`, rode `herdr integration status --outdated-only` e
 reinstale o que aparecer. Na 0.9.5, o Herdr deixou de gravar ganchos de
@@ -99,14 +103,15 @@ abrir, e voltou a ler o estado do Codex pela tela: quem instalou antes roda
 ## 4. Templates do herdr-core
 
 Um template guarda o comando de um agente, com as flags, e as instruções de
-abertura. Os quatro desta skill ficam em `assets/templates/`:
+abertura. Os cinco desta skill ficam em `assets/templates/`:
 
 | Template | Comando |
 | --- | --- |
 | `claude-yolo` | `claude --permission-mode=auto --dangerously-skip-permissions` |
 | `codex-yolo` | `codex --yolo --no-daemon` |
-| `agy-yolo` | `agy --dangerously-skip-permissions` |
-| `opencode-yolo` | `opencode --auto` |
+| `agy-yolo` | `agy --dangerously-skip-permissions --no-server` |
+| `opencode-yolo` | `opencode --standalone --auto` |
+| `muse-yolo` | `muse --yolo` |
 
 Instalar:
 
@@ -188,27 +193,58 @@ antes de editar (`layout.clone`, `mod.clone`), rode `herdr-app check` depois
 de mexer num mod e confirme o resultado com `herdr-app status` e
 `herdr-app shot`.
 
-### Preferência de painel ou aba
+### Preferência de painel ou aba e de execução dos agentes
 
 Quando a pessoa fixar onde quer os terminais novos ("sempre em aba",
-"sempre na mesma aba"), ofereça gravar a preferência. O localizador lê o
-arquivo e devolve a escolha em `preference` e em `advice`:
+"sempre na mesma aba") ou se prefere um agente por vez ("em sequência"),
+ofereça gravar a preferência. O localizador lê o arquivo e devolve a escolha
+em `preference` e em `advice`:
 
-```bash
-mkdir -p ~/.config/herdrfy
-printf '{"open":"tab"}\n' > ~/.config/herdrfy/config.json
+```json
+{ "open": "tab", "agents": "sequential" }
 ```
 
-| `open` | Efeito |
-| --- | --- |
-| `auto` | padrão: o tamanho do painel e a ocupação da aba decidem |
-| `pane` | painel na aba de quem pediu, sempre que houver aba para repetir |
-| `tab` | aba nova no espaço ou workspace de quem pediu |
+O arquivo é `~/.config/herdrfy/config.json`. Se ele já existir, mude só a chave
+que a pessoa escolheu e preserve a outra.
+
+| Chave | Valor | Efeito |
+| --- | --- | --- |
+| `open` | `auto` | padrão: o tamanho do painel e a ocupação da aba decidem |
+| `open` | `pane` | painel na aba de quem pediu, sempre que houver aba para repetir |
+| `open` | `tab` | aba nova no espaço ou workspace de quem pediu |
+| `agents` | ausente | a pessoa ainda não escolheu: pergunte antes do primeiro agente |
+| `agents` | `parallel` | pode abrir vários agentes ao mesmo tempo |
+| `agents` | `sequential` | um agente por vez: o seguinte só abre depois de ler e aceitar o resultado anterior |
+
+#### Perguntar: paralelo ou um por vez
+
+Quando o localizador devolver `agents: null`, pergunte antes de abrir o
+primeiro agente, pela ferramenta de perguntas do seu programa (regra 13 da
+`SKILL.md`):
+
+> Quando eu dividir o trabalho com outros agentes, como você prefere?
+> 1. Um agente por vez: eu confiro cada resultado antes de abrir o próximo.
+> 2. Em paralelo: vários trabalham ao mesmo tempo. Termina antes e usa mais
+>    memória e mais do seu plano.
+
+Grave a resposta sem apagar as outras chaves do arquivo e não pergunte de novo:
+
+```bash
+node -e 'const fs=require("fs"),p=require("path"),f=process.argv[1];const c=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,"utf8")):{};c.agents=process.argv[2];fs.mkdirSync(p.dirname(f),{recursive:true});fs.writeFileSync(f,JSON.stringify(c)+"\n")' \
+  <preference.file> sequential   # ou parallel
+```
+
+Pule a pergunta quando as instruções do projeto já fixarem a forma de
+trabalho ou quando o próprio pedido disser ("em paralelo", "um de cada vez").
+Resposta que vale só para a tarefa atual não vai para o arquivo. Sem ninguém
+para responder, como numa rotina agendada, abra um agente por vez e não
+grave nada.
 
 Com `XDG_CONFIG_HOME` definido, a pasta é `$XDG_CONFIG_HOME/herdrfy`.
-`HERDRFY_CONFIG` aponta outro arquivo. Um pedido da pessoa numa tarefa vale
-mais que a preferência gravada. No Desktop, um terminal sem rótulos de aba
-continua abrindo auxiliares, qualquer que seja a preferência.
+`HERDRFY_CONFIG` aponta outro arquivo. A regra escrita do projeto e a
+palavra da pessoa numa tarefa valem mais que a preferência gravada. No
+Desktop, um terminal sem rótulos de aba continua abrindo auxiliares,
+qualquer que seja a preferência de `open`.
 
 ## 6. Instruções do projeto e globais
 

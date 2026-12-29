@@ -65,7 +65,7 @@ Não pare o servidor do Herdr nem o core de outra pessoa.
 ## Regras do código
 
 - **Idioma:** scripts em inglês, do nome do arquivo à mensagem de saída, incluindo opções, chaves do JSON, comentários e códigos de saída. Skill, referências, assets, guia, README, changelog e mensagens de commit em português do Brasil. Termos técnicos, comandos, flags e estados do Herdr ficam em inglês, como os binários os escrevem (`blocked`, `idle`, `workspace`).
-- **Comandos dos agentes:** `claude --permission-mode=auto --dangerously-skip-permissions`, `codex --yolo --no-daemon`, `agy --dangerously-skip-permissions` e `opencode --auto` aparecem iguais em `references/agentes.md`, `references/configuracao.md`, `assets/instrucoes-bloco.md` e `assets/templates/`. Ao mudar um, mude todos, porque o validador confere.
+- **Comandos dos agentes:** `claude --permission-mode=auto --dangerously-skip-permissions`, `codex --yolo --no-daemon`, `agy --dangerously-skip-permissions --no-server`, `opencode --standalone --auto` e `muse --yolo` aparecem iguais em `references/agentes.md`, `references/configuracao.md`, `assets/instrucoes-bloco.md` e `assets/templates/`. Ao mudar um, mude todos, porque o validador confere.
 - **Sem alias de shell:** a skill nunca instrui iniciar agente por `cc`, `cx`, `oc` ou `zsh -ic`.
 - **Scripts:** Node.js sem dependências, cabeçalho que explica uso, saída e códigos de saída. Todos aceitam `--help` e saem com 2 para argumento desconhecido. Eles só leem o Herdr. Quem altera terminais é o agente, pelos comandos do Herdr.
 - **Texto da skill:** prosa direta, verbos no imperativo, sem travessão como pontuação, sem clichê de abertura ou fechamento e sem as famílias de palavras que o validador veta.

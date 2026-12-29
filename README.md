@@ -49,7 +49,7 @@ Com a skill instalada, o agente:
 - descobre a superfície e a posição dele: terminal, espaço e aba no Desktop; workspace, aba e painel no TUI, com o tamanho do painel, os vizinhos e qual agente ele é;
 - abre o terminal novo onde a pessoa disser. Sem indicação, usa a mesma aba enquanto ela comporta mais um painel legível e passa para uma aba nova quando não comporta, ou segue a preferência gravada pela pessoa;
 - avisa quando o Herdr não está instalado e oferece os comandos oficiais de instalação para Linux, macOS ou Windows;
-- inicia Claude Code, Codex, Antigravity CLI (`agy`), OpenCode e outros agentes com as permissões liberadas, pelo comando completo, sem alias de shell;
+- inicia Claude Code, Codex, Antigravity CLI (`agy`), OpenCode, Muse Code (`muse`) e outros agentes com as permissões liberadas, pelo comando completo, sem alias de shell;
 - envia tarefas, lê a tela dos agentes, espera o fim do trabalho e confere o resultado antes de resumir;
 - usa o herdr-core para comandos demorados, arquivos e terminais em outras máquinas;
 - configura o Herdr: binários, skills oficiais, integrações, templates e arquivos de configuração;
@@ -86,7 +86,7 @@ npx skills remove herdrfy -g
 
 ### Templates do herdr-core (opcional)
 
-Quem usa o Herdr Desktop pode copiar os quatro templates da skill, que guardam o comando completo de cada agente:
+Quem usa o Herdr Desktop pode copiar os cinco templates da skill, que guardam o comando completo de cada agente:
 
 ```bash
 mkdir -p ~/.config/herdr-core/templates
@@ -170,8 +170,9 @@ Todo agente é iniciado pelo comando completo, com as permissões liberadas:
 | --- | --- |
 | Claude Code | `claude --permission-mode=auto --dangerously-skip-permissions` |
 | Codex | `codex --yolo --no-daemon` |
-| Antigravity CLI | `agy --dangerously-skip-permissions` |
-| OpenCode | `opencode --auto` |
+| Antigravity CLI | `agy --dangerously-skip-permissions --no-server` |
+| OpenCode | `opencode --standalone --auto` |
+| Muse Code | `muse --yolo` |
 
 Nesse modo o agente edita arquivos e roda comandos sem pedir confirmação. Use em máquinas e pastas onde isso é aceitável para você. A skill compensa com tarefas de escopo escrito e leva para você qualquer pergunta que o agente ainda fizer.
 

@@ -6,10 +6,18 @@ o resultado.
 ## Quando abrir outro agente
 
 Abra quando a pessoa pedir, quando o trabalho tiver partes independentes que
-rodam em paralelo, ou quando uma segunda leitura sem o seu viés ajudar (uma
-revisão, por exemplo). Para uma consulta de poucos comandos, faça você mesmo.
-Cada agente novo custa contexto, tempo de espera e atenção da pessoa na
-janela.
+podem rodar em agentes separados, ou quando uma segunda leitura sem o seu
+viés ajudar (uma revisão, por exemplo). Para uma consulta de poucos comandos,
+faça você mesmo. Cada agente novo custa contexto, tempo de espera e atenção
+da pessoa na janela.
+
+Quando `preference.agents` for `null`, pergunte antes do primeiro agente se a
+pessoa quer agentes em paralelo ou um por vez (ver
+[configuracao.md](configuracao.md#perguntar-paralelo-ou-um-por-vez)).
+Quando for `sequential`, ou quando as instruções do
+projeto pedirem um agente por vez, abra o seguinte só depois de ler e aceitar
+o resultado anterior. A regra escrita do projeto e a palavra da pessoa valem
+mais que a preferência gravada.
 
 ## A tarefa escrita
 
@@ -94,7 +102,7 @@ espere e releia.
 ```bash
 # 1. Lançar na sua aba, com a tarefa no comando
 #    Para o agy, passe a primeira tarefa com -i:
-#    agy --dangerously-skip-permissions -i "<tarefa>"
+#    agy --dangerously-skip-permissions --no-server -i "<tarefa>"
 hc run --bg --name revisor --cwd "$PWD" \
   --label herdr.space=<seu-espaço> --label herdr.tab=<sua-aba> \
   claude --permission-mode=auto --dangerously-skip-permissions "<tarefa>"
@@ -130,7 +138,7 @@ segundo achado depois da correção."`.
 # 1. Painel na sua aba
 herdr pane split <seu-painel> --direction right --cwd "$PWD" --no-focus
 
-# 2. Agente com as flags (claude, codex, agy ou opencode; ver agentes.md)
+# 2. Agente com as flags (claude, codex, agy, opencode ou muse; ver agentes.md)
 herdr agent start revisor --kind codex --pane <painel-novo> -- --yolo --no-daemon
 
 # 3. Tarefa, esperando o fim do turno

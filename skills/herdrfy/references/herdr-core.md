@@ -8,7 +8,7 @@ mesmos. O `hc` não arruma janelas: espaços, abas e painéis visíveis ficam em
 
 Antes do primeiro comando da sessão, leia o manual da versão instalada com
 `hc --skill`. Para os argumentos exatos, `hc <comando> --help`; a lista de
-comandos sai em `hc --help`. Este arquivo foi conferido no `hc` 0.1.22. Para descobrir o painel de um terminal, consulte
+comandos sai em `hc --help`. Este arquivo foi conferido no `hc` 0.1.23. Para descobrir o painel de um terminal, consulte
 [as posições no Desktop](desktop.md#consultar-o-layout).
 
 ## Conceitos
@@ -242,13 +242,15 @@ hc update                           # só a pedido
 
 - Nunca rode `hc server stop` nem `hc server restart` sem pedido: afetam
   todos os terminais.
-- O core guarda o ambiente com que subiu e o repassa aos terminais novos,
-  também depois de `hc update` e `hc server restart`. Um core iniciado de
-  dentro de um painel do TUI espalha `HERDR_ENV=1` e os IDs do TUI. O
-  conserto é `hc server restart --fresh`, rodado pela pessoa num terminal
-  fora do Herdr: os terminais novos recebem o ambiente desse shell e os
-  programas que rodam continuam. O localizador sugere o comando numa linha
-  `Fix:` (ver [superficies.md](superficies.md#quem-define-a-superfície)).
+- A partir do herdr-core 0.1.23, um core parado sempre inicia com o ambiente
+  de login, e os terminais deixaram de herdar o ambiente de quem iniciou o
+  core. Em versões anteriores à 0.1.23 (ou num core ainda não reiniciado
+  desde a atualização), um core iniciado de dentro de um painel do TUI
+  espalha `HERDR_ENV=1` e os IDs do TUI. Nesses casos, o conserto é
+  `hc server restart --fresh`, rodado pela pessoa num terminal fora do
+  Herdr: os terminais novos recebem o ambiente desse shell e os programas
+  que rodam continuam. O localizador sugere o comando numa linha `Fix:`
+  (ver [superficies.md](superficies.md#quem-define-a-superfície)).
 - `hc update` troca o binário e reinicia o core com os terminais vivos.
   Também reinicia um core antigo que ainda roda quando o binário já está em
   dia (`restarted: true` no JSON).
