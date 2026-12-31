@@ -5,6 +5,11 @@ projeto segue versionamento semântico.
 
 ## [Unreleased]
 
+## [0.8.3](https://github.com/promovaweb/herdrfy/compare/v0.8.2...v0.8.3) (2026-12-31)
+
+- O README ganha a seção "Apoio", com as empresas que apoiam a Promovaweb:
+  StayCloud e Orkesio.
+
 ## [0.8.2](https://github.com/promovaweb/herdrfy/compare/v0.8.1...v0.8.2) (2026-12-29)
 
 A skill não mudou. Quem já instalou a 0.8.1 não precisa fazer nada.
