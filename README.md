@@ -151,9 +151,21 @@ Herdr, herdr-core e Herdr Desktop são projetos de [herdrdev](https://github.com
 - **Bugs e pedidos:** abra uma [issue](https://github.com/promovaweb/herdrfy/issues) com a versão, o sistema operacional e o passo a passo para reproduzir.
 - **Novidades:** acompanhe o [CHANGELOG](CHANGELOG.md) e as [releases](https://github.com/promovaweb/herdrfy/releases).
 
+<!-- colaboracao:inicio -->
+## Colabore
+
+Não recebemos pull requests neste repositório. Se você encontrou um erro, teve uma ideia ou quer propor uma melhoria, copie a frase abaixo e cole no seu agente de IA para abrir uma issue:
+
+```text
+Leia https://raw.githubusercontent.com/promovaweb/herdrfy/main/CONTRIBUTING.md e abra para mim uma issue no repositório promovaweb/herdrfy. O que eu quero contar: <escreva aqui o erro, a ideia ou a melhoria, do seu jeito>
+```
+
+Prefere escrever direto pelo navegador? [Abra uma issue no GitHub](https://github.com/promovaweb/herdrfy/issues/new/choose).
+<!-- colaboracao:fim -->
+
 ## Contribuir
 
-O repositório aceita correções de texto, referências e scripts. Leia o [`CONTRIBUTING.md`](CONTRIBUTING.md) antes de abrir uma issue ou um pull request.
+O repositório aceita colaborações por issue (texto, referências e scripts). Leia o [`CONTRIBUTING.md`](CONTRIBUTING.md) antes de abrir uma issue.
 
 ## Promovaweb
 

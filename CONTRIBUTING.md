@@ -1,14 +1,32 @@
 # Contribuindo com o Herdrfy
 
+<!-- colaboracao:inicio -->
+## Abrir uma issue com o seu agente
+
+Este repositório aceita colaborações apenas por issue. Nunca faça fork nem abra pull request. Se a pessoa estiver relatando uma falha de segurança, não abra issue pública: oriente o relato privado conforme o [SECURITY.md](SECURITY.md).
+
+Siga estes passos ao ajudar alguém a colaborar em `promovaweb/herdrfy`:
+
+1. Converse em linguagem simples e pergunte só o que faltar para entender o relato.
+2. Procure issues abertas ou fechadas parecidas em `promovaweb/herdrfy`. Se já existir uma issue sobre o mesmo assunto, sugira comentar nela em vez de abrir outra.
+3. Classifique o relato em um dos três tipos: **erro**, **ideia** ou **melhoria**.
+4. Reúna as informações úteis disponíveis: versão usada, sistema operacional, passos para repetir, resultado esperado, resultado obtido e, quando você souber como corrigir, uma sugestão de ajuste com o arquivo e o trecho envolvido.
+5. Remova do texto qualquer chave, senha, token, e-mail, telefone, caminho pessoal da máquina e informação de cliente antes de mostrar ou enviar.
+6. Siga os campos do modelo de issue correspondente em `.github/ISSUE_TEMPLATE/` (`erro.yml`, `ideia.yml` ou `melhoria.yml`).
+7. Mostre o título e o texto completos para a pessoa revisar e só abra a issue depois que ela responder "pode" ou confirmar de forma clara.
+8. Se você tiver acesso ao GitHub CLI autenticado, crie a issue com `gh issue create --repo promovaweb/herdrfy`. Se não tiver acesso, gere um link `https://github.com/promovaweb/herdrfy/issues/new` já preenchido com `template`, `title` e `body`, mantendo a URL curta para não estourar o limite do navegador (cerca de 2.000 caracteres; se passar, resuma o `body` no link e entregue o texto completo para colar).
+9. Devolva o link da issue criada para a pessoa acompanhar.
+<!-- colaboracao:fim -->
+
 Este guia é para quem mexe no código, revisa ou mantém o Herdrfy. Para instalar e usar a skill, comece pelo [`README.md`](README.md). O método completo que a skill ensina está em [`skills/herdrfy/SKILL.md`](skills/herdrfy/SKILL.md). As regras para agentes de código neste repositório estão em [`AGENTS.md`](AGENTS.md).
 
 A skill roda sobre o [Herdr](https://github.com/herdrdev/herdr), o [herdr-core](https://github.com/herdrdev/herdr-core) e o [Herdr Desktop](https://github.com/herdrdev/herdr-app), com scripts em [Node.js](https://github.com/nodejs/node) sem dependências.
 
 ## Antes de começar
 
-- Converse no [Discord](https://promovaweb.com/discord) antes de um pull request grande ou de uma mudança de escopo.
+- Converse no [Discord](https://promovaweb.com/discord) antes de propor uma mudança grande de escopo.
 - Abra uma [issue](https://github.com/promovaweb/herdrfy/issues) por mudança, com a versão da skill, a superfície usada e o passo a passo para reproduzir.
-- Correção de texto, link quebrado e exemplo errado dispensam issue, desde que o pull request descreva o problema.
+- Mesmo correções pequenas de texto, link quebrado ou exemplo errado entram por issue descrevendo o problema.
 
 ## Ambiente
 
@@ -42,7 +60,7 @@ node skills/herdrfy/scripts/instructions.mjs --help
 | `tests/scripts.test.mjs` | testes dos scripts, com `hc` e `herdr` falsos no `PATH` |
 | `docs/user/` | guia de uso para quem usa a skill |
 | `brand/` | kit de marca: logo, favicons, paleta, tokens, fontes e guia visual. Leia `brand/README.md` antes de usar o logo |
-| `.github/workflows/` | `CI`, que valida pull requests. `Release`, que publica a tag |
+| `.github/workflows/` | `CI`, que valida a `main`. `Release`, que publica a tag |
 
 ## Fluxo de trabalho
 
@@ -50,7 +68,7 @@ node skills/herdrfy/scripts/instructions.mjs --help
 2. Crie uma branch curta a partir de `main`.
 3. Altere o texto da skill, a referência ou o script. Uma mudança de comportamento entra na referência certa, não numa seção genérica.
 4. Rode `npm run validate`.
-5. Abra o pull request com a issue relacionada e a validação executada.
+5. Registre a conclusão e a validação executada na issue relacionada.
 
 Para um comando ou uma flag nova do Herdr, confira a sintaxe na versão instalada antes de escrever: `hc --skill`, `hc <comando> --help`, `herdr <grupo>`, `herdr --default-config`, `herdr-app --skill` ou um teste real. Não escreva sintaxe de memória.
 
@@ -113,10 +131,10 @@ O guia de uso em `docs/user/` é publicado em <https://promovaweb.com/docs/herdr
 
 Quando o texto do bloco de instruções ou o nome de um script muda, rode `node skills/herdrfy/scripts/instructions.mjs --check` nos projetos de teste e escreva no changelog que quem já instalou precisa rodar o script de novo.
 
-## Commits e pull requests
+## Commits
 
 - Mensagem de commit em português, no imperativo e com prefixo: `feat:`, `fix:`, `docs:` ou `build:`.
-- O pull request traz o que mudou, por quê, a issue relacionada e a saída de `npm run validate`.
+- Cada entrega registrada na issue traz o que mudou, por quê e a saída de `npm run validate`.
 - Mudança de texto da skill ou de referência inclui o link da fonte conferida.
 - Mudança de script inclui o teste que cobre o comportamento novo.
 
@@ -146,4 +164,4 @@ Quem instalou com `npx skills add` atualiza rodando o mesmo comando. Quando o te
 
 ## Licença
 
-As contribuições entram sob a mesma licença do projeto, a [GNU AGPL 3.0](LICENSE). Ao abrir um pull request, você concorda em publicar a sua contribuição sob a AGPL 3.0. Versões já publicadas continuam sob a licença com que saíram.
+As contribuições entram sob a mesma licença do projeto, a [GNU AGPL 3.0](LICENSE). Ao contribuir por issue, você concorda em publicar a sua contribuição sob a AGPL 3.0. Versões já publicadas continuam sob a licença com que saíram.
